@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useEffect } from 'react';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { Button } from './ui/button';
 import { Wallet } from 'lucide-react';

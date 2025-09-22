@@ -33,11 +33,11 @@ export const CREATOR_COIN_FACTORY_ABI = [
   "event CreatorCoinDeployed(address indexed creator, address coin, string name, string symbol, string mediaURI)"
 ];
 
-// Contract addresses - would be set after deployment
+// Contract addresses - deployed addresses
 export const CONTRACT_ADDRESSES = {
   BASE_SEPOLIA: {
-    FACTORY: import.meta.env.VITE_FACTORY_ADDRESS || "0x0000000000000000000000000000000000000000",
-    LOGIC: import.meta.env.VITE_LOGIC_ADDRESS || "0x0000000000000000000000000000000000000000",
+    FACTORY: import.meta.env.VITE_FACTORY_ADDRESS || "0x26FaE32f64e5D6a1C9ED8F6d72648D0a6B5f66B4",
+    LOGIC: import.meta.env.VITE_LOGIC_ADDRESS || "0xb36fddE8F30a2e64357B867907E5dC5b3174eA6b",
   },
   SEPOLIA: {
     FACTORY: import.meta.env.VITE_SEPOLIA_FACTORY_ADDRESS || "0x0000000000000000000000000000000000000000",

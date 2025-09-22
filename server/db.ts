@@ -10,6 +10,8 @@ export const db = drizzle(sqlite, { schema });
 // Auto-migrate on startup
 try {
   migrate(db, { migrationsFolder: "./drizzle" });
+  console.log("Database migrations completed successfully");
 } catch (error) {
-  console.log("Migration not needed or failed:", error);
+  console.log("Migration not needed or failed:", error.message);
+  // Continue without failing the application
 }

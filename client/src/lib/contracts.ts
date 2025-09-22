@@ -154,7 +154,7 @@ export class ContractService {
       console.error("Error creating creator coin:", error);
       throw error;
     }
-  },
+  }
 
   async estimateGasForCoinCreation(params: GasEstimateParams): Promise<string> {
     try {

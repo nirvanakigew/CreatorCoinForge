@@ -90,7 +90,8 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       });
 
       // Get wallet address for creator
-      const { address: creatorAddress } = await import('@wagmi/core').then(m => m.getAccount());
+      const { config } = await import('@/lib/wagmi');
+      const { address: creatorAddress } = await import('@wagmi/core').then(m => m.getAccount(config));
       
       // Store coin data in our backend
       await apiRequest("POST", "/api/coins", {
@@ -180,7 +181,8 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       
       const account = getAccount(config);
       if (!account.address) {
-        setHasInsufficientBalance(true); // No wallet connected means insufficient balance
+        console.log('No wallet connected for balance check');
+        setHasInsufficientBalance(false); // Don't show error if wallet not connected
         return;
       }
 
@@ -191,13 +193,16 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       console.log('Balance check:', { 
         balanceInEth, 
         estimatedCostInEth, 
-        hasEnough: balanceInEth >= estimatedCostInEth 
+        hasEnough: balanceInEth >= estimatedCostInEth,
+        walletAddress: account.address
       });
       
       setHasInsufficientBalance(balanceInEth < estimatedCostInEth);
     } catch (error) {
       console.error('Balance check error:', error);
-      setHasInsufficientBalance(true); // Be conservative on error
+      // Only show insufficient balance if we're sure there's a balance issue
+      // Don't default to true on wallet/network errors
+      setHasInsufficientBalance(false);
     }
   };
 

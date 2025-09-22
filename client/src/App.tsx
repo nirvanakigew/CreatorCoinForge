@@ -1,3 +1,4 @@
+
 import { Switch, Route } from "wouter";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/explore" component={Explore} />
       <Route path="/create" component={Create} />
+      <Route path="/coin/:contractAddress" component={Trade} />
       <Route path="/trade/:contractAddress" component={Trade} />
       <Route path="/dashboard" component={Dashboard} />
       <Route component={NotFound} />

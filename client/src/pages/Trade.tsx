@@ -1,19 +1,27 @@
+
 import { useState, useEffect } from "react";
-import { Link, useRoute } from "wouter";
+import { useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
-import WalletConnection from "@/components/WalletConnection";
-import TradingInterface from "@/components/TradingInterface";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Layout from "@/components/Layout";
 import { type CreatorCoin } from "@shared/schema";
 import { type WalletState } from "@/lib/web3";
-import { contractService } from "@/lib/contracts";
-import { Coins, ArrowLeft, AlertTriangle, ExternalLink } from "lucide-react";
+import { 
+  MoreHorizontal, 
+  Share, 
+  Copy,
+  MessageCircle,
+  Activity,
+  Users,
+  FileText,
+  AlertTriangle
+} from "lucide-react";
 
 export default function Trade() {
-  const [, params] = useRoute("/trade/:contractAddress");
+  const [, params] = useRoute("/coin/:contractAddress");
   const contractAddress = params?.contractAddress;
   
   const [wallet, setWallet] = useState<WalletState>({
@@ -23,213 +31,247 @@ export default function Trade() {
     balance: null,
   });
 
-  // Fetch coin data from our backend
   const { data: coin, isLoading, error } = useQuery<CreatorCoin>({
     queryKey: ['/api/coins/address', contractAddress],
     enabled: !!contractAddress,
   });
 
-  if (!contractAddress) {
+  if (!contractAddress || error) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="coin-card">
-          <CardContent className="p-12 text-center">
-            <AlertTriangle className="w-12 h-12 text-destructive mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Invalid Contract Address</h3>
-            <p className="text-muted-foreground mb-4">
-              The contract address in the URL is not valid.
-            </p>
-            <Link href="/explore">
-              <Button>Explore Coins</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+      <Layout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="text-center">
+            <AlertTriangle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">Coin not found</h3>
+            <p className="text-gray-500">This creator coin could not be found.</p>
+          </div>
+        </div>
+      </Layout>
     );
   }
 
-  if (error) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        {/* Navigation Header */}
-        <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <div className="container mx-auto px-6 py-4">
-            <div className="flex items-center justify-between">
-              <Link href="/" className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                  <Coins className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <span className="text-xl font-bold">CreatorCoin</span>
-              </Link>
-              <WalletConnection onConnectionChange={setWallet} />
+      <Layout>
+        <div className="max-w-4xl mx-auto p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Main Content */}
+            <div className="lg:col-span-2">
+              <div className="aspect-square bg-gray-200 rounded-lg animate-pulse mb-6" />
+              <div className="space-y-4">
+                <div className="h-6 bg-gray-200 rounded animate-pulse" />
+                <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4" />
+              </div>
+            </div>
+            
+            {/* Sidebar */}
+            <div className="space-y-6">
+              <div className="h-64 bg-gray-200 rounded-lg animate-pulse" />
+              <div className="h-32 bg-gray-200 rounded-lg animate-pulse" />
             </div>
           </div>
-        </header>
-
-        <div className="container mx-auto px-6 py-8">
-          <Card className="coin-card">
-            <CardContent className="p-12 text-center">
-              <AlertTriangle className="w-12 h-12 text-destructive mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Coin Not Found</h3>
-              <p className="text-muted-foreground mb-4">
-                The creator coin at address {contractAddress.slice(0, 6)}...{contractAddress.slice(-4)} could not be found.
-              </p>
-              <div className="flex gap-4 justify-center">
-                <Link href="/explore">
-                  <Button variant="outline">Explore Coins</Button>
-                </Link>
-                <Button
-                  onClick={() => window.open(`https://sepolia-explorer.base.org/address/${contractAddress}`, '_blank')}
-                  data-testid="button-view-contract"
-                >
-                  <ExternalLink className="w-4 h-4 mr-2" />
-                  View Contract
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
         </div>
-      </div>
+      </Layout>
     );
   }
+
+  if (!coin) return null;
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Navigation Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-8">
-              <Link href="/" className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                  <Coins className="w-5 h-5 text-primary-foreground" />
+    <Layout>
+      <div className="max-w-6xl mx-auto p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2">
+            {/* Creator Header */}
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center">
+                  <span className="text-white font-medium">
+                    {coin.name.charAt(0)}
+                  </span>
                 </div>
-                <span className="text-xl font-bold">CreatorCoin</span>
-              </Link>
-              
-              <nav className="hidden md:flex items-center space-x-6">
-                <Link href="/explore" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Explore
-                </Link>
-                <Link href="/create" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Create
-                </Link>
-                <Link href="/dashboard" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Rewards
-                </Link>
-              </nav>
+                <div>
+                  <div className="font-medium text-gray-900">{coin.name}</div>
+                  <div className="text-sm text-gray-500">24m</div>
+                </div>
+              </div>
+              <Button variant="ghost" size="sm">
+                <MoreHorizontal className="w-4 h-4" />
+              </Button>
             </div>
 
-            <WalletConnection onConnectionChange={setWallet} />
+            {/* Main Image/Content */}
+            <div className="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 rounded-lg overflow-hidden mb-6">
+              {coin.mediaURI ? (
+                <img 
+                  src={coin.mediaURI.replace('ipfs://', 'https://ipfs.io/ipfs/')} 
+                  alt={coin.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <span className="text-6xl font-bold text-gray-400">
+                    {coin.symbol}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center space-x-4 mb-6">
+              <Button variant="ghost" size="sm" className="text-gray-500">
+                <MessageCircle className="w-4 h-4 mr-1" />
+                0
+              </Button>
+              <Button variant="ghost" size="sm" className="text-gray-500">
+                <Share className="w-4 h-4" />
+              </Button>
+            </div>
+
+            {/* Description */}
+            {coin.description && (
+              <p className="text-gray-900 mb-6">{coin.description}</p>
+            )}
           </div>
-        </div>
-      </header>
 
-      <div className="container mx-auto px-6 py-8">
-        {/* Back Button */}
-        <div className="mb-6">
-          <Link href="/explore">
-            <Button variant="ghost" className="mb-4" data-testid="button-back">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Explore
-            </Button>
-          </Link>
-        </div>
-
-        {/* Wallet Alerts */}
-        {!wallet.isConnected && (
-          <Alert className="mb-8 border-primary/20 bg-primary/5">
-            <Coins className="h-4 w-4 text-primary" />
-            <AlertDescription className="text-primary">
-              Connect your wallet to trade this creator coin and claim rewards.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {wallet.isConnected && wallet.chainId !== 84532 && (
-          <Alert variant="destructive" className="mb-8">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>
-              Please switch to Base Sepolia testnet to trade this creator coin.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Loading State */}
-        {isLoading && (
+          {/* Sidebar */}
           <div className="space-y-6">
-            <Card className="coin-card">
+            {/* Trading Card */}
+            <Card className="border border-gray-200">
               <CardContent className="p-6">
-                <div className="flex items-center space-x-4">
-                  <Skeleton className="w-16 h-16 rounded-xl" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-6 w-48" />
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-4 w-24" />
-                  </div>
-                  <div className="text-right space-y-2">
-                    <Skeleton className="h-6 w-20" />
-                    <Skeleton className="h-4 w-16" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 space-y-6">
-                <Skeleton className="h-64 rounded-xl" />
-                <Skeleton className="h-48 rounded-xl" />
-              </div>
-              <div className="space-y-6">
-                <Skeleton className="h-96 rounded-xl" />
-                <Skeleton className="h-32 rounded-xl" />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Trading Interface */}
-        {coin && (
-          <div className="space-y-8">
-            {/* Page Title */}
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Trade {coin.name}</h1>
-              <p className="text-muted-foreground">
-                Buy and sell {coin.symbol} tokens with real-time pricing
-              </p>
-            </div>
-
-            {/* Contract Info */}
-            <Card className="coin-card">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div className="text-sm text-muted-foreground">Contract:</div>
-                    <code className="bg-muted px-2 py-1 rounded text-sm font-mono">
-                      {contractAddress}
-                    </code>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => window.open(`https://sepolia-explorer.base.org/address/${contractAddress}`, '_blank')}
-                    data-testid="button-view-explorer"
-                  >
-                    <ExternalLink className="w-4 h-4 mr-2" />
-                    View on Explorer
+                <div className="flex items-center justify-between mb-4">
+                  <div className="text-sm text-gray-500">Market Cap</div>
+                  <Button variant="ghost" size="sm">
+                    <Copy className="w-4 h-4" />
                   </Button>
                 </div>
+                
+                <div className="text-2xl font-bold text-green-600 mb-4">
+                  ${(Math.random() * 10000).toFixed(2)}
+                </div>
+
+                <div className="flex items-center space-x-2 mb-4">
+                  <div className="w-6 h-6 bg-blue-500 rounded-full" />
+                  <span className="text-sm text-gray-600">${(Math.random() * 10).toFixed(2)}</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 mb-6">
+                  <Button className="bg-green-500 hover:bg-green-600 text-white">
+                    Buy
+                  </Button>
+                  <Button variant="outline">
+                    Sell
+                  </Button>
+                </div>
+
+                {/* Trading Interface */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-500">Balance</span>
+                    <span>0 ETH</span>
+                  </div>
+                  
+                  <div className="relative">
+                    <Input 
+                      placeholder="0.0" 
+                      className="text-right text-lg font-medium pr-12"
+                    />
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <Button variant="ghost" size="sm" className="text-xs">
+                        ETH
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex space-x-2 text-xs">
+                    <Button variant="ghost" size="sm">0.001 ETH</Button>
+                    <Button variant="ghost" size="sm">0.01 ETH</Button>
+                    <Button variant="ghost" size="sm">0.1 ETH</Button>
+                    <Button variant="ghost" size="sm">Max</Button>
+                  </div>
+
+                  <div className="text-xs text-gray-500 text-center">
+                    Add a comment...
+                  </div>
+
+                  <div className="text-xs text-red-500 text-center">
+                    Insufficient balance
+                  </div>
+                </div>
               </CardContent>
             </Card>
 
-            {/* Trading Interface Component */}
-            <TradingInterface 
-              coin={coin} 
-              userAddress={wallet.address || undefined}
-            />
+            {/* Tabs */}
+            <Tabs defaultValue="comments" className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="comments" className="text-xs">
+                  <MessageCircle className="w-3 h-3 mr-1" />
+                  Comments
+                </TabsTrigger>
+                <TabsTrigger value="holders" className="text-xs">
+                  <Users className="w-3 h-3 mr-1" />
+                  Holders 7
+                </TabsTrigger>
+                <TabsTrigger value="activity" className="text-xs">
+                  <Activity className="w-3 h-3 mr-1" />
+                  Activity
+                </TabsTrigger>
+                <TabsTrigger value="details" className="text-xs">
+                  <FileText className="w-3 h-3 mr-1" />
+                  Details
+                </TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="comments" className="mt-4">
+                <div className="text-center py-8">
+                  <MessageCircle className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm text-gray-500">No comments yet</p>
+                  <p className="text-xs text-gray-400 mt-1">Be the first to add a comment</p>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="holders" className="mt-4">
+                <div className="space-y-3">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="flex items-center space-x-3">
+                      <div className="w-8 h-8 bg-gradient-to-br from-green-400 to-blue-500 rounded-full" />
+                      <div className="flex-1">
+                        <div className="text-sm font-medium">0x{Math.random().toString(16).slice(2, 8)}...</div>
+                        <div className="text-xs text-gray-500">{Math.floor(Math.random() * 1000)} tokens</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="activity" className="mt-4">
+                <div className="text-center py-8">
+                  <Activity className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm text-gray-500">No activity yet</p>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="details" className="mt-4">
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Contract</span>
+                    <span className="font-mono">{contractAddress?.slice(0, 6)}...{contractAddress?.slice(-4)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Symbol</span>
+                    <span>{coin.symbol}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Supply</span>
+                    <span>{coin.initialSupply}</span>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
-        )}
+        </div>
       </div>
-    </div>
+    </Layout>
   );
 }

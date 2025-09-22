@@ -1,0 +1,135 @@
+
+import React from 'react';
+import { Link, useRoute } from 'wouter';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import WalletConnection from '@/components/WalletConnection';
+import { 
+  Home, 
+  Search, 
+  Plus, 
+  Bell,
+  User,
+  Compass,
+  TrendingUp,
+  Star,
+  Grid3X3,
+  List,
+  Users,
+  Calendar
+} from 'lucide-react';
+
+interface LayoutProps {
+  children: React.ReactNode;
+}
+
+export default function Layout({ children }: LayoutProps) {
+  const [location] = useRoute();
+  
+  const sidebarItems = [
+    { icon: Home, label: 'Home', href: '/' },
+    { icon: Search, label: 'Search', href: '/search' },
+    { icon: Plus, label: 'Create', href: '/create' },
+    { icon: Bell, label: 'Activity', href: '/activity' },
+    { icon: User, label: 'Profile', href: '/profile' },
+  ];
+
+  const exploreItems = [
+    { icon: Star, label: 'Featured', href: '/explore?tab=featured' },
+    { icon: TrendingUp, label: 'Top Creators', href: '/explore?tab=top-creators' },
+    { icon: Calendar, label: 'Weekly Top Traders', href: '/explore?tab=weekly' },
+    { icon: Grid3X3, label: 'Videos', href: '/explore?tab=videos' },
+    { icon: List, label: 'Top Posts', href: '/explore?tab=posts' },
+    { icon: TrendingUp, label: 'Trending Posts', href: '/explore?tab=trending' },
+    { icon: Users, label: 'New Creators', href: '/explore?tab=new' },
+    { icon: Calendar, label: 'Last Traded', href: '/explore?tab=traded' },
+  ];
+
+  const isActive = (href: string) => {
+    if (href === '/') return location === '/';
+    return location?.startsWith(href) || false;
+  };
+
+  return (
+    <div className="min-h-screen bg-white flex">
+      {/* Sidebar */}
+      <div className="w-20 lg:w-64 bg-white border-r border-gray-100 fixed left-0 top-0 h-full z-50">
+        {/* Logo */}
+        <div className="p-4 lg:p-6">
+          <Link href="/">
+            <div className="w-8 h-8 lg:w-10 lg:h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+              <div className="w-4 h-4 lg:w-5 lg:h-5 bg-white rounded-full" />
+            </div>
+          </Link>
+        </div>
+
+        {/* Navigation */}
+        <nav className="px-2 lg:px-4">
+          <div className="space-y-2">
+            {sidebarItems.map((item) => (
+              <Link key={item.href} href={item.href}>
+                <div className={`w-full flex items-center px-3 py-3 rounded-lg transition-colors ${
+                  isActive(item.href) 
+                    ? 'bg-gray-100 text-gray-900' 
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                }`}>
+                  <item.icon className="w-5 h-5 flex-shrink-0" />
+                  <span className="ml-3 hidden lg:block font-medium">{item.label}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </nav>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 ml-20 lg:ml-64">
+        {/* Top Header */}
+        <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
+          <div className="flex items-center justify-between px-4 lg:px-6 py-3">
+            {/* Search */}
+            <div className="flex-1 max-w-md">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  placeholder="Search"
+                  className="pl-10 bg-gray-50 border-0 focus:bg-white focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+
+            {/* Right Actions */}
+            <div className="flex items-center space-x-4">
+              <WalletConnection onConnectionChange={() => {}} />
+            </div>
+          </div>
+
+          {/* Sub Navigation for Explore */}
+          {location?.startsWith('/explore') && (
+            <div className="border-t border-gray-100 px-4 lg:px-6 py-2 overflow-x-auto">
+              <div className="flex space-x-6 min-w-max">
+                {exploreItems.map((item) => (
+                  <Link key={item.href} href={item.href}>
+                    <div className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      location?.includes(item.href.split('=')[1]) 
+                        ? 'bg-gray-100 text-gray-900' 
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    }`}>
+                      <item.icon className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

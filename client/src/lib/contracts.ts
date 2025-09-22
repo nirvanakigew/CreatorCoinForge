@@ -108,22 +108,36 @@ export class ContractService {
 
       const receipt = await tx.wait();
       
-      // Find the CreatorCoinDeployed event to get the coin address
-      const event = receipt.logs.find((log: any) => {
+      // Parse all logs to find the CreatorCoinDeployed event
+      for (const log of receipt.logs) {
         try {
-          const parsedLog = factory.interface.parseLog(log);
-          return parsedLog?.name === "CreatorCoinDeployed";
-        } catch {
-          return false;
+          const parsedLog = factory.interface.parseLog({
+            topics: log.topics,
+            data: log.data
+          });
+          
+          if (parsedLog && parsedLog.name === "CreatorCoinDeployed") {
+            console.log("Found CreatorCoinDeployed event:", parsedLog);
+            return parsedLog.args.coin;
+          }
+        } catch (e) {
+          // Skip logs that can't be parsed by this interface
+          continue;
         }
-      });
-
-      if (event) {
-        const parsedLog = factory.interface.parseLog(event);
-        return parsedLog?.args.coin;
       }
 
-      throw new Error("Failed to get deployed coin address");
+      // Fallback: try to get the coin address from contract call
+      console.log("Event parsing failed, trying getAllCoins approach...");
+      const allCoinsBefore = await factory.getAllCoins();
+      
+      // The newest coin should be the last one in the array
+      if (allCoinsBefore.length > 0) {
+        const lastCoin = allCoinsBefore[allCoinsBefore.length - 1];
+        console.log("Using last deployed coin:", lastCoin);
+        return lastCoin;
+      }
+
+      throw new Error("Failed to get deployed coin address from event or registry");
     } catch (error) {
       console.error("Error creating creator coin:", error);
       throw error;

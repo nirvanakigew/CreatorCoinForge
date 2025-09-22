@@ -17,7 +17,6 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
     
     // Factory configuration
     address public logicImplementation;     // Logic contract address for proxies
-    address public trustedForwarder;        // Trusted forwarder for gasless transactions
     address public protocolTreasury;        // Protocol treasury address
     uint16 public protocolFeeBps;           // Protocol fee in basis points
     
@@ -38,10 +37,9 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
     );
     event ProtocolFeeChanged(uint16 newFeeBps, address newTreasury);
     event LogicImplementationUpdated(address newImplementation);
-    event TrustedForwarderUpdated(address newForwarder);
 
     /// @custom:oz-upgrades-unsafe-allow constructor
-    constructor() {
+    constructor(address _trustedForwarder) ERC2771ContextUpgradeable(_trustedForwarder) {
         _disableInitializers();
     }
 
@@ -64,12 +62,11 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
 
         __Ownable_init(_msgSender());
         __UUPSUpgradeable_init();
-        __ERC2771Context_init(_forwarder);
 
         logicImplementation = _logic;
-        trustedForwarder = _forwarder;
         protocolTreasury = _protocolTreasury;
         protocolFeeBps = _feeBps;
+        paused = false;
     }
 
     /**
@@ -87,7 +84,7 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
         string memory mediaURI,
         uint16 creatorFeeBps,
         uint256 initialSupply
-    ) external returns (address coin) {
+    ) external whenNotPaused returns (address coin) {
         require(bytes(name).length > 0, "Factory: name cannot be empty");
         require(bytes(symbol).length > 0, "Factory: symbol cannot be empty");
         require(creatorFeeBps <= 1000, "Factory: creator fee too high");
@@ -105,7 +102,6 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
             creatorFeeBps,
             protocolFeeBps,
             protocolTreasury,
-            trustedForwarder,
             initialSupply
         );
 
@@ -151,15 +147,6 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
         require(newImplementation != address(0), "Factory: implementation cannot be zero address");
         logicImplementation = newImplementation;
         emit LogicImplementationUpdated(newImplementation);
-    }
-
-    /**
-     * @dev Update the trusted forwarder - only owner
-     * @param newForwarder New trusted forwarder address
-     */
-    function updateTrustedForwarder(address newForwarder) external onlyOwner {
-        trustedForwarder = newForwarder;
-        emit TrustedForwarderUpdated(newForwarder);
     }
 
     /**
@@ -231,6 +218,13 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
     function _authorizeUpgrade(address newImplementation) internal override onlyOwner {}
 
     /**
+     * @dev Required override for context suffix length  
+     */
+    function _contextSuffixLength() internal view override(ContextUpgradeable, ERC2771ContextUpgradeable) returns (uint256) {
+        return ERC2771ContextUpgradeable._contextSuffixLength();
+    }
+
+    /**
      * @dev Required override for ERC2771Context to support gasless transactions
      */
     function _msgSender() internal view override(ContextUpgradeable, ERC2771ContextUpgradeable) returns (address) {
@@ -254,7 +248,7 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
     /**
      * @dev Emergency function to pause new coin creation - only owner
      */
-    bool public paused = false;
+    bool public paused;
     
     function setPaused(bool _paused) external onlyOwner {
         paused = _paused;

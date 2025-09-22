@@ -1,5 +1,6 @@
 
-import { ethers, upgrades } from "hardhat";
+import hre from "hardhat";
+const { ethers, upgrades } = hre;
 import fs from "fs";
 
 async function main() {
@@ -24,7 +25,7 @@ async function main() {
     // 1. Deploy CreatorCoin logic contract (implementation)
     console.log("\n1. Deploying CreatorCoin logic contract...");
     const CreatorCoin = await ethers.getContractFactory("CreatorCoin");
-    const coinLogic = await CreatorCoin.deploy();
+    const coinLogic = await CreatorCoin.deploy(TRUSTED_FORWARDER);
     await coinLogic.waitForDeployment();
     const coinLogicAddress = await coinLogic.getAddress();
     console.log("CreatorCoin logic deployed at:", coinLogicAddress);
@@ -42,7 +43,8 @@ async function main() {
       ],
       {
         initializer: "initialize",
-        kind: "uups"
+        kind: "uups",
+        constructorArgs: [TRUSTED_FORWARDER]
       }
     );
     await factory.waitForDeployment();

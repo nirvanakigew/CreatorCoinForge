@@ -33,7 +33,7 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
     event FeePaid(address indexed from, uint256 creatorAmount, uint256 protocolAmount);
 
     /// @custom:oz-upgrades-unsafe-allow constructor
-    constructor() {
+    constructor(address trustedForwarder) ERC2771ContextUpgradeable(trustedForwarder) {
         _disableInitializers();
     }
 
@@ -46,7 +46,6 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
      * @param _creatorFeeBps Creator fee in basis points (max 1000 = 10%)
      * @param _protocolFeeBps Protocol fee in basis points (max 1000 = 10%)
      * @param _protocolTreasury Protocol treasury address
-     * @param _trustedForwarder Trusted forwarder for gasless transactions
      * @param initialSupply Initial token supply to mint to creator
      */
     function initialize(
@@ -57,7 +56,6 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
         uint16 _creatorFeeBps,
         uint16 _protocolFeeBps,
         address _protocolTreasury,
-        address _trustedForwarder,
         uint256 initialSupply
     ) public initializer {
         require(_creator != address(0), "CreatorCoin: creator cannot be zero address");
@@ -68,7 +66,6 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
 
         __ERC20_init(name, symbol);
         __UUPSUpgradeable_init();
-        __ERC2771ContextUpgradeable_init(_trustedForwarder);
         __Ownable_init(_creator);
 
         creator = _creator;
@@ -84,31 +81,34 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
     }
 
     /**
-     * @dev Override transfer to implement fee-on-transfer mechanism
+     * @dev Override update to implement fee-on-transfer mechanism
      * Fees are deducted from the transfer amount and accumulated as rewards
      */
-    function _transfer(address from, address to, uint256 amount) internal override {
-        require(from != address(0), "ERC20: transfer from the zero address");
-        require(to != address(0), "ERC20: transfer to the zero address");
+    function _update(address from, address to, uint256 amount) internal override {
+        if (from != address(0) && to != address(0)) {
+            // This is a transfer (not mint/burn)
+            uint256 creatorFee = (amount * creatorFeeBps) / 10000;
+            uint256 protocolFee = (amount * protocolFeeBps) / 10000;
+            uint256 finalAmount = amount - creatorFee - protocolFee;
 
-        uint256 creatorFee = (amount * creatorFeeBps) / 10000;
-        uint256 protocolFee = (amount * protocolFeeBps) / 10000;
-        uint256 finalAmount = amount - creatorFee - protocolFee;
+            // Update balances for fees
+            if (creatorFee > 0) {
+                super._update(from, address(this), creatorFee);
+                unclaimedRewards[creator] += creatorFee;
+            }
+            if (protocolFee > 0) {
+                super._update(from, address(this), protocolFee);
+                protocolUnclaimed += protocolFee;
+            }
 
-        // Transfer fees to contract for later claiming
-        if (creatorFee > 0) {
-            super._transfer(from, address(this), creatorFee);
-            unclaimedRewards[creator] += creatorFee;
+            // Transfer remaining amount to recipient
+            super._update(from, to, finalAmount);
+            
+            emit FeePaid(from, creatorFee, protocolFee);
+        } else {
+            // This is a mint or burn, no fees
+            super._update(from, to, amount);
         }
-        if (protocolFee > 0) {
-            super._transfer(from, address(this), protocolFee);
-            protocolUnclaimed += protocolFee;
-        }
-
-        // Transfer remaining amount to recipient
-        super._transfer(from, to, finalAmount);
-        
-        emit FeePaid(from, creatorFee, protocolFee);
     }
 
     /**
@@ -194,6 +194,13 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
      */
     function _msgData() internal view override(ContextUpgradeable, ERC2771ContextUpgradeable) returns (bytes calldata) {
         return ERC2771ContextUpgradeable._msgData();
+    }
+
+    /**
+     * @dev Required override for context suffix length  
+     */
+    function _contextSuffixLength() internal view override(ContextUpgradeable, ERC2771ContextUpgradeable) returns (uint256) {
+        return ERC2771ContextUpgradeable._contextSuffixLength();
     }
 
     /**

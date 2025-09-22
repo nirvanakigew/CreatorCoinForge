@@ -29,6 +29,7 @@ export default function Layout({ children }: LayoutProps) {
     { icon: Home, label: 'Home', href: '/' },
     { icon: Search, label: 'Search', href: '/search' },
     { icon: Plus, label: 'Create', href: '/create' },
+    { icon: Users, label: 'Creators', href: '/creators' },
     { icon: Bell, label: 'Activity', href: '/activity' },
     { icon: User, label: 'Profile', href: '/profile' },
   ];

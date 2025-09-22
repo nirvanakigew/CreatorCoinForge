@@ -68,7 +68,7 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
 
         __ERC20_init(name, symbol);
         __UUPSUpgradeable_init();
-        __ERC2771Context_init(_trustedForwarder);
+        __ERC2771ContextUpgradeable_init(_trustedForwarder);
         __Ownable_init(_creator);
 
         creator = _creator;

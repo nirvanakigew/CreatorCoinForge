@@ -122,9 +122,27 @@ export default function Layout({ children }: LayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1">
+        <main className="flex-1 pb-16 lg:pb-0">
           {children}
         </main>
+
+        {/* Mobile Footer Navigation */}
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 lg:hidden z-50">
+          <div className="grid grid-cols-5 h-16">
+            {sidebarItems.slice(0, 5).map((item) => (
+              <Link key={item.href} href={item.href}>
+                <div className={`flex flex-col items-center justify-center h-full transition-colors ${
+                  isActive(item.href)
+                    ? 'text-blue-500'
+                    : 'text-gray-400 hover:text-gray-600'
+                }`}>
+                  <item.icon className="w-5 h-5 mb-1" />
+                  <span className="text-xs font-medium">{item.label}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

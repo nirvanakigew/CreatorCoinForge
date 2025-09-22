@@ -29,8 +29,16 @@ export default function Creators() {
   const [sortBy, setSortBy] = useState<'value' | 'coins' | 'followers'>('value');
 
   // Fetch all coins to aggregate creator data
-  const { data: coins = [], isLoading } = useQuery<CreatorCoin[]>({
+  const { data: coins = [], isLoading, error } = useQuery<CreatorCoin[]>({
     queryKey: ['/api/coins'],
+    queryFn: async () => {
+      const response = await fetch('/api/coins?limit=50');
+      if (!response.ok) {
+        throw new Error(`Failed to fetch coins: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.coins || [];
+    },
   });
 
   // Process coins data to get unique creators with aggregated stats
@@ -173,6 +181,14 @@ export default function Creators() {
                 </CardContent>
               </Card>
             ))
+          ) : error ? (
+            <div className="text-center py-12">
+              <Users className="w-12 h-12 text-red-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium mb-2">Error loading creators</h3>
+              <p className="text-muted-foreground">
+                {error instanceof Error ? error.message : "Failed to load creator data"}
+              </p>
+            </div>
           ) : filteredCreators.length === 0 ? (
             <div className="text-center py-12">
               <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />

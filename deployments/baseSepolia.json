@@ -1,0 +1,11 @@
+{
+  "network": "baseSepolia",
+  "chainId": "84532",
+  "deployer": "0x6C602eFCd9860eB4Ff7E478221BB72a779fCEAd5",
+  "creatorCoinLogic": "0xb36fddE8F30a2e64357B867907E5dC5b3174eA6b",
+  "creatorCoinFactory": "0x26FaE32f64e5D6a1C9ED8F6d72648D0a6B5f66B4",
+  "protocolTreasury": "0x6C602eFCd9860eB4Ff7E478221BB72a779fCEAd5",
+  "protocolFeeBps": 100,
+  "trustedForwarder": "0x0000000000000000000000000000000000000000",
+  "deployedAt": "2025-09-22T12:25:06.257Z"
+}

@@ -745,8 +745,8 @@
       ]
     },
     "/home/runner/workspace/contracts/CreatorCoinFactory.sol": {
-      "lastModificationDate": 1758540964334,
-      "contentHash": "ff74abf3476b378f5597c35068a7a336",
+      "lastModificationDate": 1758542907259,
+      "contentHash": "f8bcc2b7cfff9a1179f344ff4df235ae",
       "sourceName": "contracts/CreatorCoinFactory.sol",
       "solcConfig": {
         "version": "0.8.22",

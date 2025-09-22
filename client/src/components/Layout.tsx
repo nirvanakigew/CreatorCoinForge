@@ -39,9 +39,6 @@ export default function Layout({ children }: LayoutProps) {
     { icon: Calendar, label: 'Weekly Top Traders', href: '/explore?tab=weekly' },
     { icon: Grid3X3, label: 'Videos', href: '/explore?tab=videos' },
     { icon: List, label: 'Top Posts', href: '/explore?tab=posts' },
-    { icon: TrendingUp, label: 'Trending Posts', href: '/explore?tab=trending' },
-    { icon: Users, label: 'New Creators', href: '/explore?tab=new' },
-    { icon: Calendar, label: 'Last Traded', href: '/explore?tab=traded' },
   ];
 
   const isActive = (path: string) => {

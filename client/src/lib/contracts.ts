@@ -180,14 +180,14 @@ export class ContractService {
       const totalCostWei = gasLimit * gasPrice;
 
       // Add 50% buffer for safety (Base Sepolia can have gas price fluctuations)
-      const totalCostWithBuffer = totalCostWei * 150n / 100n;
+      const totalCostWithBuffer = totalCostWei * BigInt(150) / BigInt(100);
 
       return ethers.formatEther(totalCostWithBuffer);
     } catch (error) {
       console.error("Error estimating gas:", error);
       return "0.02"; // Higher fallback estimate for Base Sepolia
     }
-  },
+  }
 
   async getAllCoins(): Promise<string[]> {
     try {
@@ -243,7 +243,7 @@ export class ContractService {
 
   async claimRewards(coinAddress: string): Promise<string> {
     try {
-      const coin = this.getCoinContract(coinAddress);
+      const coin = await this.getCoinContract(coinAddress);
       const tx = await coin.claimRewards();
       await tx.wait();
       return tx.hash;
@@ -255,7 +255,7 @@ export class ContractService {
 
   async transferTokens(coinAddress: string, to: string, amount: string): Promise<string> {
     try {
-      const coin = this.getCoinContract(coinAddress);
+      const coin = await this.getCoinContract(coinAddress);
       const amountWei = ethers.parseEther(amount);
       const tx = await coin.transfer(to, amountWei);
       await tx.wait();
@@ -268,7 +268,7 @@ export class ContractService {
 
   async updateMediaURI(coinAddress: string, newURI: string): Promise<string> {
     try {
-      const coin = this.getCoinContract(coinAddress);
+      const coin = await this.getCoinContract(coinAddress);
       const tx = await coin.updateMediaURI(newURI);
       await tx.wait();
       return tx.hash;

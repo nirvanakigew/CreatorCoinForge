@@ -47,10 +47,10 @@ const config = {
   },
   etherscan: {
     apiKey: {
-      mainnet: process.env.ETHERSCAN_API_KEY,
-      sepolia: process.env.ETHERSCAN_API_KEY,
-      base: process.env.BASESCAN_API_KEY,
-      baseSepolia: process.env.BASESCAN_API_KEY,
+      mainnet: process.env.ETHERSCAN_API_KEY || "T24RDRC5CN1H9PZRZERDMPD3ZY298BWTPQ",
+      sepolia: process.env.ETHERSCAN_API_KEY || "T24RDRC5CN1H9PZRZERDMPD3ZY298BWTPQ", 
+      base: process.env.BASESCAN_API_KEY || "T24RDRC5CN1H9PZRZERDMPD3ZY298BWTPQ",
+      baseSepolia: process.env.BASESCAN_API_KEY || "T24RDRC5CN1H9PZRZERDMPD3ZY298BWTPQ",
     },
     customChains: [
       {

@@ -230,7 +230,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       <CardContent>
         <form onSubmit={form.handleSubmit((data) => createCoinMutation.mutate(data))} className="space-y-6">
           {/* Basic Info */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
               <Label htmlFor="name">Token Name</Label>
               <Input
@@ -278,10 +278,10 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
           {/* Media Upload */}
           <div className="space-y-2">
             <Label>Media Content</Label>
-            <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary transition-colors">
-              <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground mb-2">Drop your media files here or click to browse</p>
-              <p className="text-sm text-muted-foreground mb-4">Supports images, videos, and audio files</p>
+            <div className="border-2 border-dashed border-border rounded-lg p-6 sm:p-8 text-center hover:border-primary transition-colors">
+              <Upload className="w-10 h-10 sm:w-12 sm:h-12 text-muted-foreground mx-auto mb-3 sm:mb-4" />
+              <p className="text-sm sm:text-base text-muted-foreground mb-2">Drop your media files here or click to browse</p>
+              <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">Supports images, videos, and audio files</p>
               <input
                 type="file"
                 multiple
@@ -339,7 +339,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
           </div>
 
           {/* Configuration */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             <div className="space-y-2">
               <Label htmlFor="creatorFeeBps">Creator Fee (%)</Label>
               <Input
@@ -393,7 +393,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
                 Advanced Options
               </CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="enableGasless"

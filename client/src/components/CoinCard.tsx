@@ -52,7 +52,7 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
     <Card className={`coin-card group cursor-pointer hover:scale-[1.02] transition-all duration-200 ${className}`}>
       <CardContent className="p-0">
         {/* Media */}
-        <div className="relative h-48 overflow-hidden rounded-t-xl">
+        <div className="relative h-40 sm:h-48 overflow-hidden rounded-t-xl">
           {gatewayUrl && !imageError ? (
             <>
               {imageLoading && (
@@ -101,49 +101,49 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
           </Badge>
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {/* Creator Info */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-3">
-              <Avatar className="w-10 h-10">
-                <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
+            <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
+              <Avatar className="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0">
+                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs sm:text-sm">
                   {coin.creatorAddress.slice(2, 4).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <div>
-                <h3 className="font-semibold" data-testid={`text-coin-name-${coin.id}`}>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-sm sm:text-base truncate" data-testid={`text-coin-name-${coin.id}`}>
                   {coin.name}
                 </h3>
-                <p className="text-sm text-muted-foreground" data-testid={`text-creator-${coin.id}`}>
+                <p className="text-xs sm:text-sm text-muted-foreground truncate" data-testid={`text-creator-${coin.id}`}>
                   {getCreatorUsername(coin.creatorAddress)}
                 </p>
               </div>
             </div>
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="secondary" className="text-xs flex-shrink-0">
               {coin.symbol}
             </Badge>
           </div>
 
           {/* Stats */}
-          <div className="space-y-3 mb-4">
+          <div className="space-y-2 sm:space-y-3 mb-3 sm:mb-4">
             <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">Market Cap</span>
-              <span className="font-medium" data-testid={`text-market-cap-${coin.id}`}>
+              <span className="text-xs sm:text-sm text-muted-foreground">Market Cap</span>
+              <span className="font-medium text-xs sm:text-sm" data-testid={`text-market-cap-${coin.id}`}>
                 {formatMarketCap(coin.marketCap)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">Price</span>
-              <span className="font-medium" data-testid={`text-price-${coin.id}`}>
+              <span className="text-xs sm:text-sm text-muted-foreground">Price</span>
+              <span className="font-medium text-xs sm:text-sm" data-testid={`text-price-${coin.id}`}>
                 {formatPrice(coin.currentPrice)} ETH
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground flex items-center">
+              <span className="text-xs sm:text-sm text-muted-foreground flex items-center">
                 <Users className="w-3 h-3 mr-1" />
                 Holders
               </span>
-              <span className="font-medium" data-testid={`text-holders-${coin.id}`}>
+              <span className="font-medium text-xs sm:text-sm" data-testid={`text-holders-${coin.id}`}>
                 {coin.holders || 0}
               </span>
             </div>
@@ -153,27 +153,27 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
           <div className="flex gap-2">
             <Button
               size="sm"
-              className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90"
+              className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90 text-xs sm:text-sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onBuy?.(coin);
               }}
               data-testid={`button-buy-${coin.id}`}
             >
-              <ShoppingCart className="w-4 h-4 mr-1" />
+              <ShoppingCart className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
               Buy
             </Button>
             <Button
               size="sm"
               variant="outline"
-              className="flex-1"
+              className="flex-1 text-xs sm:text-sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onView?.(coin);
               }}
               data-testid={`button-view-${coin.id}`}
             >
-              <Eye className="w-4 h-4 mr-1" />
+              <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
               View
             </Button>
           </div>

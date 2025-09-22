@@ -128,30 +128,31 @@ export default function Creators() {
     <Layout>
       <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-foreground mb-4">Top Creators</h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+        <div className="text-center mb-8 sm:mb-12 px-4">
+          <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">Top Creators</h1>
+          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
             Discover the most successful creators on our platform and join their growing communities.
           </p>
         </div>
 
         {/* Filters and Search */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-6">
-          <div className="relative flex-1 max-w-md">
+        <div className="flex flex-col gap-4 mb-6 px-4 sm:px-0">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
             <Input
               placeholder="Search creators..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 w-full"
             />
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 overflow-x-auto pb-2">
             <Button
               variant={sortBy === 'value' ? 'default' : 'outline'}
               size="sm"
               onClick={() => setSortBy('value')}
+              className="whitespace-nowrap"
             >
               <DollarSign className="w-4 h-4 mr-1" />
               Value
@@ -160,6 +161,7 @@ export default function Creators() {
               variant={sortBy === 'coins' ? 'default' : 'outline'}
               size="sm"
               onClick={() => setSortBy('coins')}
+              className="whitespace-nowrap"
             >
               <TrendingUp className="w-4 h-4 mr-1" />
               Coins
@@ -168,6 +170,7 @@ export default function Creators() {
               variant={sortBy === 'followers' ? 'default' : 'outline'}
               size="sm"
               onClick={() => setSortBy('followers')}
+              className="whitespace-nowrap"
             >
               <Users className="w-4 h-4 mr-1" />
               Followers
@@ -219,47 +222,63 @@ export default function Creators() {
               const priceChange = creator.change24h || (Math.random() - 0.5) * 20; 
               
               return (
-              <Card key={creator.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => window.location.href = `/profile?address=${creator.address}`}>
-                <CardContent className="p-6">
+              <Card key={creator.id} className="hover:shadow-md transition-shadow cursor-pointer mx-2 sm:mx-0" onClick={() => window.location.href = `/profile?address=${creator.address}`}>
+                <CardContent className="p-4 sm:p-6">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-3 sm:space-x-4 flex-1 min-w-0">
                       {/* Rank */}
-                      <div className="w-8 h-8 flex items-center justify-center bg-muted rounded text-sm font-medium">
+                      <div className="w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center bg-muted rounded text-xs sm:text-sm font-medium flex-shrink-0">
                         {index + 1}
                       </div>
 
                       {/* Avatar */}
-                      <Avatar className="w-12 h-12">
+                      <Avatar className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0">
                         <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">
                           {creator.username.slice(1, 3).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
 
                       {/* Creator Info */}
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2">
-                          <span className="font-semibold">{creator.username}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center space-x-2 mb-1">
+                          <span className="font-semibold text-sm sm:text-base truncate">{creator.username}</span>
                           {creator.verified && (
-                            <Badge variant="secondary" className="text-xs">
+                            <Badge variant="secondary" className="text-xs hidden sm:inline-flex">
                               <Star className="w-3 h-3 mr-1" />
                               Verified
                             </Badge>
                           )}
                         </div>
-                        <p className="text-sm text-muted-foreground truncate max-w-md">
+                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
                           {creator.bio}
                         </p>
+                        
+                        {/* Mobile Stats */}
+                        <div className="flex items-center space-x-4 text-xs mt-2 sm:hidden">
+                          <div className="text-center">
+                            <div className="font-medium">{formatValue(creator.totalValue)}</div>
+                            <div className="text-muted-foreground">Value</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="font-medium">{creator.coinsCreated}</div>
+                            <div className="text-muted-foreground">Coins</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="font-medium">{creator.followers}</div>
+                            <div className="text-muted-foreground">Followers</div>
+                          </div>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Stats */}
-                    <div className="flex items-center space-x-8 text-sm">
+                    {/* Desktop Stats */}
+                    <div className="hidden sm:flex items-center space-x-6 lg:space-x-8 text-sm">
                       {/* Market Value */}
                       <div className="text-center">
                         <div className="font-semibold text-lg">
                           {formatValue(creator.totalValue)}
                         </div>
-                        <div className={`text-xs flex items-center ${
+                        <div className={`text-xs flex items-center justify-center ${
                           priceChange >= 0 ? 'text-green-600' : 'text-red-600'
                         }`}>
                           <TrendingUp className={`w-3 h-3 mr-1 ${priceChange < 0 ? 'rotate-180' : ''}`} />
@@ -268,7 +287,7 @@ export default function Creators() {
                       </div>
 
                       {/* Social Stats */}
-                      <div className="hidden sm:flex items-center space-x-4 text-center">
+                      <div className="hidden lg:flex items-center space-x-4 text-center">
                         <div>
                           <div className="font-medium">{creator.coinsCreated}</div>
                           <div className="text-xs text-muted-foreground">Coins</div>
@@ -282,20 +301,19 @@ export default function Creators() {
                           <div className="text-xs text-muted-foreground">Active</div>
                         </div>
                       </div>
-
-                      {/* Action Button */}
-                      <Button 
-                        size="sm" 
-                        className="bg-accent text-accent-foreground hover:bg-accent/90"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Navigate to creator's profile or follow action
-                          window.location.href = `/profile?address=${creator.address}`;
-                        }}
-                      >
-                        Follow
-                      </Button>
                     </div>
+
+                    {/* Action Button */}
+                    <Button 
+                      size="sm" 
+                      className="bg-accent text-accent-foreground hover:bg-accent/90 ml-2 sm:ml-4 text-xs sm:text-sm px-2 sm:px-4"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.location.href = `/profile?address=${creator.address}`;
+                      }}
+                    >
+                      Follow
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -306,16 +324,16 @@ export default function Creators() {
 
         {/* Stats Summary */}
         {!isLoading && filteredCreators.length > 0 && (
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 mx-2 sm:mx-0">
             <Card>
               <CardContent className="p-4 text-center">
-                <div className="text-2xl font-bold">{filteredCreators.length}</div>
+                <div className="text-xl sm:text-2xl font-bold">{filteredCreators.length}</div>
                 <div className="text-sm text-muted-foreground">Active Creators</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4 text-center">
-                <div className="text-2xl font-bold">
+                <div className="text-xl sm:text-2xl font-bold">
                   {formatValue(filteredCreators.reduce((sum, c) => sum + parseFloat(c.totalValue), 0).toString())}
                 </div>
                 <div className="text-sm text-muted-foreground">Total Value</div>
@@ -323,7 +341,7 @@ export default function Creators() {
             </Card>
             <Card>
               <CardContent className="p-4 text-center">
-                <div className="text-2xl font-bold">
+                <div className="text-xl sm:text-2xl font-bold">
                   {filteredCreators.reduce((sum, c) => sum + c.coinsCreated, 0)}
                 </div>
                 <div className="text-sm text-muted-foreground">Coins Created</div>

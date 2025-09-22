@@ -114,21 +114,21 @@ export default function Home() {
     <Layout>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         {/* Hero Section */}
-        <div className="text-center py-12 bg-gradient-to-br from-primary/10 to-accent/10 rounded-3xl border border-border">
-          <h1 className="text-5xl font-bold text-foreground mb-4">
+        <div className="text-center py-8 sm:py-12 bg-gradient-to-br from-primary/10 to-accent/10 rounded-2xl sm:rounded-3xl border border-border mx-2 sm:mx-0">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4 px-4">
             Launch Your Creator Coin
           </h1>
-          <p className="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto">
+          <p className="text-base sm:text-lg lg:text-xl text-muted-foreground mb-6 sm:mb-8 max-w-3xl mx-auto px-4">
             Join the future of creator economy. Launch your own token, build your community, and monetize your content like never before.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4">
             <Link href="/create">
-              <Button size="lg" className="px-8 py-4 text-lg">
+              <Button size="lg" className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg">
                 Create Your Coin
               </Button>
             </Link>
             <Link href="/explore">
-              <Button variant="outline" size="lg" className="px-8 py-4 text-lg">
+              <Button variant="outline" size="lg" className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg">
                 Explore Coins
               </Button>
             </Link>
@@ -136,11 +136,11 @@ export default function Home() {
         </div>
 
         {/* Stats Section */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mx-2 sm:mx-0">
           {stats.map((stat, index) => (
-            <div key={index} className="text-center p-6 bg-card rounded-xl border border-border hover:shadow-lg transition-shadow">
-              <div className="text-3xl font-bold text-primary mb-2">{stat.value}</div>
-              <div className="text-muted-foreground font-medium">{stat.label}</div>
+            <div key={index} className="text-center p-4 sm:p-6 bg-card rounded-lg sm:rounded-xl border border-border hover:shadow-lg transition-shadow">
+              <div className="text-xl sm:text-2xl lg:text-3xl font-bold text-primary mb-1 sm:mb-2">{stat.value}</div>
+              <div className="text-xs sm:text-sm text-muted-foreground font-medium">{stat.label}</div>
             </div>
           ))}
         </div>
@@ -157,7 +157,7 @@ export default function Home() {
           </div>
 
           {/* Coins Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mx-2 sm:mx-0">
             {loading ? (
               // Loading skeletons
               Array.from({ length: 6 }).map((_, i) => (

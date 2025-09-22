@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Layout from "@/components/Layout";
 import CoinCard from "@/components/CoinCard";
+import FollowButton from "@/components/FollowButton";
 import { type CreatorCoin } from "@shared/schema";
 import { type WalletState } from "@/lib/web3";
 import { MoreHorizontal, MessageCircle, Share, Heart, Home as HomeIcon } from "lucide-react";
@@ -157,7 +158,7 @@ export default function Home() {
                   </div>
                   <span className="font-medium text-gray-900">{coin.name}</span>
                 </div>
-                <Button size="sm" variant="outline">Follow</Button>
+                <FollowButton userId={coin.creatorAddress} />
               </div>
             ))}
           </div>

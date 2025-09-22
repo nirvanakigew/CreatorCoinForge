@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
@@ -25,7 +24,7 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
-  
+
   const sidebarItems = [
     { icon: Home, label: 'Home', href: '/' },
     { icon: Search, label: 'Search', href: '/search' },
@@ -45,9 +44,8 @@ export default function Layout({ children }: LayoutProps) {
     { icon: Calendar, label: 'Last Traded', href: '/explore?tab=traded' },
   ];
 
-  const isActive = (href: string) => {
-    if (href === '/') return location === '/';
-    return location?.startsWith(href) || false;
+  const isActive = (path: string) => {
+    return location && typeof location === 'string' && location.startsWith(path);
   };
 
   return (

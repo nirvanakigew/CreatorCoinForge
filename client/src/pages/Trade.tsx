@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -20,10 +19,44 @@ import {
   AlertTriangle
 } from "lucide-react";
 
+// Placeholder for FollowButton component
+const FollowButton = ({ userId }: { userId: string }) => (
+  <Button variant="outline" size="sm">
+    Follow
+  </Button>
+);
+
+// Placeholder for ShareButton component
+const ShareButton = ({ coinId, coinName, coinSymbol }: { coinId: string, coinName: string, coinSymbol: string }) => (
+  <Button variant="outline" size="sm" className="text-gray-500">
+    <Share className="w-4 h-4 mr-1" />
+    Share
+  </Button>
+);
+
+// Placeholder for Comments component
+const Comments = ({ coinId, userAddress }: { coinId: string, userAddress?: string }) => (
+  <div className="space-y-4">
+    <div className="flex items-center space-x-3">
+      <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center">
+        <span className="text-white font-medium">U</span>
+      </div>
+      <Input placeholder="Add a comment..." />
+      <Button>Post</Button>
+    </div>
+    <div className="text-center py-8">
+      <MessageCircle className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+      <p className="text-sm text-gray-500">No comments yet</p>
+      <p className="text-xs text-gray-400 mt-1">Be the first to add a comment</p>
+    </div>
+  </div>
+);
+
+
 export default function Trade() {
   const [, params] = useRoute("/coin/:contractAddress");
   const contractAddress = params?.contractAddress;
-  
+
   const [wallet, setWallet] = useState<WalletState>({
     isConnected: false,
     address: null,
@@ -63,7 +96,7 @@ export default function Trade() {
                 <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4" />
               </div>
             </div>
-            
+
             {/* Sidebar */}
             <div className="space-y-6">
               <div className="h-64 bg-gray-200 rounded-lg animate-pulse" />
@@ -96,9 +129,21 @@ export default function Trade() {
                   <div className="text-sm text-gray-500">24m</div>
                 </div>
               </div>
-              <Button variant="ghost" size="sm">
-                <MoreHorizontal className="w-4 h-4" />
-              </Button>
+              <div className="flex items-center space-x-3">
+                <FollowButton userId={coin.creatorAddress} />
+                <ShareButton 
+                  coinId={coin.id}
+                  coinName={coin.name}
+                  coinSymbol={coin.symbol}
+                />
+                <Button variant="outline" size="sm">
+                  <Copy className="w-4 h-4 mr-1" />
+                  Copy
+                </Button>
+                <Button variant="ghost" size="sm">
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
 
             {/* Main Image/Content */}
@@ -146,7 +191,7 @@ export default function Trade() {
                     <Copy className="w-4 h-4" />
                   </Button>
                 </div>
-                
+
                 <div className="text-2xl font-bold text-green-600 mb-4">
                   ${(Math.random() * 10000).toFixed(2)}
                 </div>
@@ -171,7 +216,7 @@ export default function Trade() {
                     <span className="text-gray-500">Balance</span>
                     <span>0 ETH</span>
                   </div>
-                  
+
                   <div className="relative">
                     <Input 
                       placeholder="0.0" 
@@ -222,15 +267,14 @@ export default function Trade() {
                   Details
                 </TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="comments" className="mt-4">
-                <div className="text-center py-8">
-                  <MessageCircle className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                  <p className="text-sm text-gray-500">No comments yet</p>
-                  <p className="text-xs text-gray-400 mt-1">Be the first to add a comment</p>
-                </div>
+                <Comments 
+                  coinId={coin.id} 
+                  userAddress={wallet.address || undefined} 
+                />
               </TabsContent>
-              
+
               <TabsContent value="holders" className="mt-4">
                 <div className="space-y-3">
                   {Array.from({ length: 3 }).map((_, i) => (
@@ -244,14 +288,14 @@ export default function Trade() {
                   ))}
                 </div>
               </TabsContent>
-              
+
               <TabsContent value="activity" className="mt-4">
                 <div className="text-center py-8">
                   <Activity className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                   <p className="text-sm text-gray-500">No activity yet</p>
                 </div>
               </TabsContent>
-              
+
               <TabsContent value="details" className="mt-4">
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">

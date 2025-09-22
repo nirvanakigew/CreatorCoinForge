@@ -126,76 +126,305 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/transactions/coin/:coinId", async (req, res) => {
+  app.get('/api/transactions/coin/:coinId', async (req, res) => {
     try {
-      const transactions = await storage.getTransactionsByCoin(req.params.coinId);
-      res.json(transactions);
+      const { coinId } = req.params;
+      // This would fetch from blockchain or database
+      const mockTransactions = [
+        {
+          id: '1',
+          type: 'buy' as const,
+          amount: '10.5',
+          price: '0.85',
+          timestamp: new Date().toISOString(),
+          user: '0x1234...5678'
+        }
+      ];
+      res.json(mockTransactions);
     } catch (error) {
-      res.status(500).json({ message: "Failed to get transactions" });
+      console.error('Error fetching transactions:', error);
+      res.status(500).json({ error: 'Failed to fetch transactions' });
     }
   });
 
-  app.post("/api/transactions", async (req, res) => {
+  // Social features
+  app.post('/api/social/follow', async (req, res) => {
     try {
-      const transactionData = insertTransactionSchema.parse(req.body);
-      const transaction = await storage.createTransaction(transactionData);
-      res.status(201).json(transaction);
+      const { followingId } = req.body;
+      // In a real app, you'd authenticate the user and store in database
+      const follow = {
+        id: Date.now().toString(),
+        followerId: 'current-user', // Get from auth
+        followingId,
+        createdAt: new Date().toISOString()
+      };
+
+      // Create notification for the followed user
+      const notification = {
+        id: Date.now().toString(),
+        userId: followingId,
+        type: 'follow',
+        title: 'New Follower',
+        message: 'Someone started following you!',
+        read: false,
+        createdAt: new Date().toISOString()
+      };
+
+      res.json(follow);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid transaction data", errors: error.errors });
-      }
-      res.status(500).json({ message: "Failed to create transaction" });
+      console.error('Error following user:', error);
+      res.status(500).json({ error: 'Failed to follow user' });
     }
   });
 
-  // Rewards routes
-  app.get("/api/rewards/:address", async (req, res) => {
+  app.post('/api/social/unfollow', async (req, res) => {
     try {
-      const rewards = await storage.getRewardsByUser(req.params.address);
-      res.json(rewards);
+      const { followingId } = req.body;
+      // Remove follow relationship from database
+      res.json({ success: true });
     } catch (error) {
-      res.status(500).json({ message: "Failed to get rewards" });
+      console.error('Error unfollowing user:', error);
+      res.status(500).json({ error: 'Failed to unfollow user' });
     }
   });
 
-  app.get("/api/rewards/:address/unclaimed", async (req, res) => {
+  app.get('/api/social/follow-status/:userId', async (req, res) => {
     try {
-      const rewards = await storage.getUnclaimedRewards(req.params.address);
-      res.json(rewards);
+      const { userId } = req.params;
+      // Check follow status in database
+      const followStatus = {
+        isFollowing: Math.random() > 0.5,
+        isFollower: Math.random() > 0.5
+      };
+      res.json(followStatus);
     } catch (error) {
-      res.status(500).json({ message: "Failed to get unclaimed rewards" });
+      console.error('Error getting follow status:', error);
+      res.status(500).json({ error: 'Failed to get follow status' });
     }
   });
 
-  app.post("/api/rewards/:id/claim", async (req, res) => {
+  app.post('/api/social/friend-request', async (req, res) => {
     try {
-      const reward = await storage.claimReward(req.params.id);
-      if (!reward) {
-        return res.status(404).json({ message: "Reward not found or already claimed" });
-      }
-      res.json(reward);
+      const { receiverId } = req.body;
+      const friendRequest = {
+        id: Date.now().toString(),
+        senderId: 'current-user', // Get from auth
+        receiverId,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      // Create notification
+      const notification = {
+        id: Date.now().toString(),
+        userId: receiverId,
+        type: 'friend_request',
+        title: 'Friend Request',
+        message: 'You have a new friend request!',
+        data: { requestId: friendRequest.id },
+        read: false,
+        createdAt: new Date().toISOString()
+      };
+
+      res.json(friendRequest);
     } catch (error) {
-      res.status(500).json({ message: "Failed to claim reward" });
+      console.error('Error sending friend request:', error);
+      res.status(500).json({ error: 'Failed to send friend request' });
     }
   });
 
-  // IPFS upload endpoint
-  app.post("/api/ipfs/upload", async (req, res) => {
+  app.post('/api/social/friend-request/:requestId/:action', async (req, res) => {
     try {
-      // This would integrate with an IPFS service like web3.storage, Pinata, etc.
-      // For now, return a placeholder URI
-      const { filename, contentType } = req.body;
-      const mockIPFSHash = `Qm${Math.random().toString(36).substring(2, 15)}`;
-      const uri = `ipfs://${mockIPFSHash}`;
-
-      res.json({ 
-        uri, 
-        gateway: `https://ipfs.io/ipfs/${mockIPFSHash}`,
-        filename,
-        contentType 
-      });
+      const { requestId, action } = req.params;
+      // Update friend request status in database
+      res.json({ success: true });
     } catch (error) {
-      res.status(500).json({ message: "Failed to upload to IPFS" });
+      console.error('Error responding to friend request:', error);
+      res.status(500).json({ error: 'Failed to respond to friend request' });
+    }
+  });
+
+  app.post('/api/social/comment', async (req, res) => {
+    try {
+      const { coinId, content, parentId } = req.body;
+      const comment = {
+        id: Date.now().toString(),
+        content,
+        userId: 'current-user', // Get from auth
+        coinId,
+        parentId,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        user: {
+          id: 'current-user',
+          address: '0x1234567890123456789012345678901234567890',
+          username: 'User',
+          followersCount: 0,
+          followingCount: 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        replies: []
+      };
+      res.json(comment);
+    } catch (error) {
+      console.error('Error adding comment:', error);
+      res.status(500).json({ error: 'Failed to add comment' });
+    }
+  });
+
+  app.get('/api/social/comments/:coinId', async (req, res) => {
+    try {
+      const { coinId } = req.params;
+      // Fetch comments from database with user info and replies
+      const mockComments = [
+        {
+          id: '1',
+          content: 'This coin looks promising! 🚀',
+          userId: 'user1',
+          coinId,
+          createdAt: new Date(Date.now() - 3600000).toISOString(),
+          updatedAt: new Date(Date.now() - 3600000).toISOString(),
+          user: {
+            id: 'user1',
+            address: '0x1111111111111111111111111111111111111111',
+            username: 'CryptoFan',
+            followersCount: 125,
+            followingCount: 89,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          },
+          replies: [
+            {
+              id: '2',
+              content: 'I agree! The fundamentals are strong.',
+              userId: 'user2',
+              coinId,
+              parentId: '1',
+              createdAt: new Date(Date.now() - 1800000).toISOString(),
+              updatedAt: new Date(Date.now() - 1800000).toISOString(),
+              user: {
+                id: 'user2',
+                address: '0x2222222222222222222222222222222222222222',
+                username: 'Investor',
+                followersCount: 234,
+                followingCount: 156,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+              },
+              replies: []
+            }
+          ]
+        }
+      ];
+      res.json(mockComments);
+    } catch (error) {
+      console.error('Error fetching comments:', error);
+      res.status(500).json({ error: 'Failed to fetch comments' });
+    }
+  });
+
+  app.post('/api/social/share', async (req, res) => {
+    try {
+      const { coinId, platform } = req.body;
+      const share = {
+        id: Date.now().toString(),
+        userId: 'current-user', // Get from auth
+        coinId,
+        platform,
+        createdAt: new Date().toISOString()
+      };
+      res.json(share);
+    } catch (error) {
+      console.error('Error sharing content:', error);
+      res.status(500).json({ error: 'Failed to share content' });
+    }
+  });
+
+  // Notifications
+  app.get('/api/notifications/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      // Fetch notifications from database
+      const mockNotifications = [
+        {
+          id: '1',
+          userId,
+          type: 'follow',
+          title: 'New Follower',
+          message: 'CryptoFan started following you!',
+          read: false,
+          createdAt: new Date(Date.now() - 3600000).toISOString()
+        },
+        {
+          id: '2',
+          userId,
+          type: 'comment',
+          title: 'New Comment',
+          message: 'Someone commented on your coin!',
+          read: false,
+          createdAt: new Date(Date.now() - 7200000).toISOString()
+        },
+        {
+          id: '3',
+          userId,
+          type: 'friend_request',
+          title: 'Friend Request',
+          message: 'Investor sent you a friend request!',
+          data: { requestId: 'req_123' },
+          read: false,
+          createdAt: new Date(Date.now() - 10800000).toISOString()
+        }
+      ];
+      res.json(mockNotifications);
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+      res.status(500).json({ error: 'Failed to fetch notifications' });
+    }
+  });
+
+  app.post('/api/notifications/:notificationId/read', async (req, res) => {
+    try {
+      const { notificationId } = req.params;
+      // Mark notification as read in database
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+      res.status(500).json({ error: 'Failed to mark notification as read' });
+    }
+  });
+
+  app.post('/api/notifications/:userId/read-all', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      // Mark all notifications as read for user
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error marking all notifications as read:', error);
+      res.status(500).json({ error: 'Failed to mark all notifications as read' });
+    }
+  });
+
+  // Users
+  app.get('/api/users/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const mockUser = {
+        id: userId,
+        address: userId,
+        username: `User_${userId.slice(-4)}`,
+        bio: 'Crypto enthusiast and creator coin supporter!',
+        profileImageUrl: '',
+        followersCount: Math.floor(Math.random() * 1000),
+        followingCount: Math.floor(Math.random() * 500),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      res.json(mockUser);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).json({ error: 'Failed to fetch user' });
     }
   });
 

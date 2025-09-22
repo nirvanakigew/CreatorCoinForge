@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Link, useRoute } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import WalletConnection from '@/components/WalletConnection';
@@ -24,7 +24,7 @@ interface LayoutProps {
 }
 
 export default function Layout({ children }: LayoutProps) {
-  const [location] = useRoute();
+  const [location] = useLocation();
   
   const sidebarItems = [
     { icon: Home, label: 'Home', href: '/' },

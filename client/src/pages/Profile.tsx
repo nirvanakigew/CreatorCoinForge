@@ -2,32 +2,47 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Layout from "@/components/Layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Settings, Coins, Activity, Users, Calendar, TrendingUp } from "lucide-react";
+import { User, Copy, Heart, Share } from "lucide-react";
 import { useAccount } from 'wagmi';
 import { socialService } from '@/lib/social';
-import CoinCard from '@/components/CoinCard';
+import { Link } from 'wouter';
 
 interface CreatorCoin {
   id: string;
   name: string;
   symbol: string;
   contractAddress: string;
-  description?: string;
-  mediaURI?: string;
-  currentPrice?: string;
-  marketCap?: string;
+  description: string | null;
+  mediaURI: string | null;
+  creatorAddress: string;
+  creatorFeeBps: number;
+  initialSupply: string | null;
+  currentPrice: string | null;
+  marketCap: string | null;
+  volume24h: string | null;
   holders: number;
+  isActive: boolean;
   createdAt: string;
 }
 
+// Helper function to generate Dicebear avatar
+const generateDicebearAvatar = (seed: string) => {
+  return `https://api.dicebear.com/7.x/personas/svg?seed=${seed}&backgroundColor=b6e3f4,c0aede,d1d4f9&radius=50`;
+};
+
+// Helper function to calculate total market cap from user's coins
+const calculateTotalMarketCap = (coins: CreatorCoin[]) => {
+  if (!coins || coins.length === 0) return 0;
+  return coins.reduce((total, coin) => {
+    const marketCap = parseFloat(coin.marketCap || '0');
+    return total + marketCap;
+  }, 0);
+};
+
 export default function Profile() {
   const { address } = useAccount();
-  const [activeTab, setActiveTab] = useState('overview');
 
   // Fetch user profile
   const { data: userProfile } = useQuery({
@@ -37,36 +52,30 @@ export default function Profile() {
   });
 
   // Fetch user's created coins
-  const { data: createdCoins } = useQuery({
+  const { data: createdCoins = [], isLoading: coinsLoading, error: coinsError } = useQuery<CreatorCoin[]>({
     queryKey: ['creator-coins', address],
     queryFn: async () => {
       const response = await fetch(`/api/coins/creator/${address}`);
-      if (!response.ok) throw new Error('Failed to fetch created coins');
+      if (!response.ok) {
+        throw new Error(`Failed to fetch coins: ${response.status}`);
+      }
       return response.json();
     },
     enabled: !!address,
   });
 
-  // Fetch user's notifications for activity
-  const { data: notifications } = useQuery({
-    queryKey: ['notifications', address],
-    queryFn: async () => {
-      const response = await fetch(`/api/notifications/${address}`);
-      if (!response.ok) throw new Error('Failed to fetch notifications');
-      return response.json();
-    },
-    enabled: !!address,
-  });
+  // Calculate totals
+  const totalMarketCap = calculateTotalMarketCap(createdCoins);
 
   if (!address) {
     return (
       <Layout>
-        <div className="p-6">
-          <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <User className="w-8 h-8 text-gray-400" />
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <User className="w-10 h-10 text-gray-400" />
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Connect Your Wallet</h3>
+            <h3 className="text-xl font-medium text-gray-900 mb-2">Connect Your Wallet</h3>
             <p className="text-gray-500">Please connect your wallet to view your profile.</p>
           </div>
         </div>
@@ -74,203 +83,175 @@ export default function Profile() {
     );
   }
 
+  const displayName = userProfile?.username || address?.slice(-6);
+  const avatarUrl = userProfile?.avatar || generateDicebearAvatar(address);
+  const bio = userProfile?.bio;
+  const shortAddress = `${address?.slice(0, 6)}...${address?.slice(-4)}`;
+
   return (
     <Layout>
-      <div className="max-w-6xl mx-auto p-6 space-y-6">
-        {/* Profile Header */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center space-x-4">
-                <Avatar className="w-20 h-20">
-                  <AvatarImage src={userProfile?.profileImageUrl} />
-                  <AvatarFallback>
-                    {userProfile?.username?.[0] || address?.slice(2, 4).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <h1 className="text-2xl font-bold">
-                    {userProfile?.username || `User ${address?.slice(-4)}`}
-                  </h1>
-                  <p className="text-gray-500 font-mono text-sm">
-                    {address?.slice(0, 6)}...{address?.slice(-4)}
-                  </p>
-                  <p className="text-gray-600 mt-1">
-                    {userProfile?.bio || 'Creator coin enthusiast'}
-                  </p>
-                </div>
-              </div>
-              <Button variant="outline" size="sm">
-                <Settings className="w-4 h-4 mr-2" />
-                Edit Profile
-              </Button>
-            </div>
-
-            {/* Stats */}
-            <div className="flex items-center space-x-6 mt-6">
+      <div className="min-h-screen bg-white">
+        <div className="max-w-2xl mx-auto px-6 py-8">
+          {/* Profile Header */}
+          <div className="text-center mb-8">
+            <Avatar className="w-24 h-24 mx-auto mb-4">
+              <AvatarImage src={avatarUrl} alt={displayName} />
+              <AvatarFallback className="bg-gradient-to-br from-blue-400 to-purple-500 text-white text-2xl">
+                {displayName?.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            
+            <h1 className="text-2xl font-bold text-gray-900 mb-2" data-testid="text-username">
+              {displayName}
+            </h1>
+            
+            <p className="text-sm text-gray-500 font-mono mb-4">
+              {shortAddress}
+            </p>
+            
+            {bio && (
+              <p className="text-gray-700 mb-6 max-w-md mx-auto">
+                {bio}
+              </p>
+            )}
+            
+            {/* Stats Row */}
+            <div className="flex justify-center space-x-8 mb-6">
               <div className="text-center">
-                <div className="text-2xl font-bold">{createdCoins?.length || 0}</div>
+                <div className="text-xl font-bold text-gray-900">{createdCoins.length}</div>
                 <div className="text-sm text-gray-500">Coins Created</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold">{userProfile?.followersCount || 0}</div>
-                <div className="text-sm text-gray-500">Followers</div>
+                <div className="text-xl font-bold text-gray-900">{createdCoins.reduce((total, coin) => total + coin.holders, 0)}</div>
+                <div className="text-sm text-gray-500">Total Holders</div>
               </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold">{userProfile?.followingCount || 0}</div>
-                <div className="text-sm text-gray-500">Following</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Profile Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="overview">
-              <TrendingUp className="w-4 h-4 mr-2" />
-              Overview
-            </TabsTrigger>
-            <TabsTrigger value="coins">
-              <Coins className="w-4 h-4 mr-2" />
-              Created Coins
-            </TabsTrigger>
-            <TabsTrigger value="activity">
-              <Activity className="w-4 h-4 mr-2" />
-              Activity
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Recent Activity Summary */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base flex items-center">
-                    <Activity className="w-4 h-4 mr-2" />
-                    Recent Activity
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {notifications?.slice(0, 5).map((notification: any) => (
-                    <div key={notification.id} className="flex items-center space-x-3 py-2">
-                      <div className={`w-2 h-2 rounded-full ${notification.read ? 'bg-gray-300' : 'bg-blue-500'}`} />
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">{notification.title}</p>
-                        <p className="text-xs text-gray-500">{notification.message}</p>
-                      </div>
-                      <div className="text-xs text-gray-400">
-                        {new Date(notification.createdAt).toLocaleDateString()}
-                      </div>
-                    </div>
-                  )) || (
-                    <p className="text-gray-500 text-sm">No recent activity</p>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Top Performing Coin */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base flex items-center">
-                    <TrendingUp className="w-4 h-4 mr-2" />
-                    Top Performing Coin
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {createdCoins?.[0] ? (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">{createdCoins[0].name}</p>
-                          <p className="text-sm text-gray-500">{createdCoins[0].symbol}</p>
-                        </div>
-                        <Badge variant="secondary">{createdCoins[0].holders} holders</Badge>
-                      </div>
-                      <div className="text-sm text-gray-600">
-                        {createdCoins[0].description || 'No description available'}
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-gray-500 text-sm">No coins created yet</p>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="coins" className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Your Created Coins</h2>
-              <Badge variant="secondary">{createdCoins?.length || 0} coins</Badge>
             </div>
             
-            {createdCoins?.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {createdCoins.map((coin: CreatorCoin) => (
-                  <CoinCard key={coin.id} coin={coin} />
-                ))}
+            {/* Market Cap */}
+            {totalMarketCap > 0 && (
+              <div className="text-center mb-6">
+                <div className="text-sm text-gray-500 mb-1">Market cap</div>
+                <div className="text-lg font-semibold text-green-600">
+                  ${totalMarketCap.toLocaleString()}
+                </div>
               </div>
-            ) : (
-              <Card>
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <Coins className="w-12 h-12 text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">No coins created yet</h3>
-                  <p className="text-gray-500 text-center mb-4">
-                    Start by creating your first creator coin to build your community.
-                  </p>
-                  <Button>
-                    <Coins className="w-4 h-4 mr-2" />
-                    Create Your First Coin
-                  </Button>
-                </CardContent>
-              </Card>
             )}
-          </TabsContent>
-
-          <TabsContent value="activity" className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Activity Feed</h2>
-              <Button variant="outline" size="sm">Mark all as read</Button>
+            
+            {/* Action Buttons */}
+            <div className="flex justify-center space-x-4">
+              <Button 
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                data-testid="button-follow"
+              >
+                Follow
+              </Button>
+              <Button 
+                variant="outline"
+                size="icon"
+                data-testid="button-copy"
+              >
+                <Copy className="w-4 h-4" />
+              </Button>
+              <Button 
+                variant="outline"
+                size="icon"
+                data-testid="button-share"
+              >
+                <Share className="w-4 h-4" />
+              </Button>
             </div>
-
-            {notifications?.length > 0 ? (
-              <div className="space-y-3">
-                {notifications.map((notification: any) => (
-                  <Card key={notification.id} className={`${!notification.read ? 'border-blue-200 bg-blue-50/30' : ''}`}>
-                    <CardContent className="py-4">
-                      <div className="flex items-start space-x-3">
-                        <div className={`w-2 h-2 rounded-full mt-2 ${notification.read ? 'bg-gray-300' : 'bg-blue-500'}`} />
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between">
-                            <h4 className="font-medium">{notification.title}</h4>
-                            <span className="text-xs text-gray-500">
-                              {new Date(notification.createdAt).toLocaleString()}
-                            </span>
+          </div>
+          
+          {/* Error State */}
+          {coinsError && (
+            <div className="text-center py-8">
+              <div className="text-red-500 mb-2">
+                Failed to load coins
+              </div>
+              <p className="text-gray-500 text-sm">
+                {coinsError instanceof Error ? coinsError.message : 'An error occurred'}
+              </p>
+            </div>
+          )}
+          
+          {/* Loading State */}
+          {coinsLoading && (
+            <div className="text-center py-8">
+              <div className="animate-pulse">
+                <div className="grid grid-cols-2 gap-3">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="aspect-square bg-gray-200 rounded-lg"></div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {/* Created Coins Grid */}
+          {!coinsLoading && !coinsError && createdCoins.length > 0 && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                {createdCoins.map((coin) => (
+                  <Link 
+                    key={coin.id} 
+                    href={`/coin/${coin.contractAddress}`}
+                    className="block"
+                    data-testid={`card-coin-${coin.id}`}
+                  >
+                    <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden group hover:scale-[1.02] transition-transform cursor-pointer">
+                      {coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? (
+                        <img
+                          src={coin.mediaURI.replace('ipfs://', 'https://ipfs.io/ipfs/')}
+                          alt={coin.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center">
+                          <span className="text-white font-bold text-2xl">
+                            {coin.symbol.charAt(0)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* Overlay with price and interactions */}
+                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-opacity" />
+                      <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/60 to-transparent">
+                        <div className="text-white text-sm font-medium mb-1">
+                          {coin.marketCap ? `$${parseFloat(coin.marketCap).toLocaleString()}` : '$0'}
+                        </div>
+                        <div className="flex items-center justify-between text-white text-xs">
+                          <span>{coin.holders} holders</span>
+                          <div className="flex space-x-2">
+                            <Heart className="w-3 h-3" />
+                            <Share className="w-3 h-3" />
                           </div>
-                          <p className="text-sm text-gray-600 mt-1">{notification.message}</p>
-                          <Badge variant="outline" className="mt-2 text-xs">
-                            {notification.type}
-                          </Badge>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </Link>
                 ))}
               </div>
-            ) : (
-              <Card>
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <Activity className="w-12 h-12 text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">No activity yet</h3>
-                  <p className="text-gray-500 text-center">
-                    Your activity feed will show interactions, follows, and updates here.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
+            </div>
+          )}
+          
+          {/* Empty State */}
+          {!coinsLoading && !coinsError && createdCoins.length === 0 && (
+            <div className="text-center py-12">
+              <div className="text-gray-400 mb-4">
+                <User className="w-16 h-16 mx-auto" />
+              </div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No coins created yet</h3>
+              <p className="text-gray-500 mb-6">
+                Start by creating your first creator coin to build your community.
+              </p>
+              <Link href="/create">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Create Your First Coin
+                </Button>
+              </Link>
+            </div>
+          )}
+        </div>
       </div>
     </Layout>
   );

@@ -2,11 +2,11 @@
 pragma solidity ^0.8.22;
 
 import "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
-import "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/metatx/ERC2771ContextUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/MulticallUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import "@openzeppelin/contracts/interfaces/IERC20.sol";
 
 /**
  * @title CreatorCoin
@@ -209,6 +209,6 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
      */
     function recoverToken(address tokenAddress, uint256 amount) external onlyOwner {
         require(tokenAddress != address(this), "CreatorCoin: cannot recover own tokens");
-        IERC20Upgradeable(tokenAddress).transfer(owner(), amount);
+        IERC20(tokenAddress).transfer(owner(), amount);
     }
 }

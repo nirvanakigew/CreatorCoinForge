@@ -1,0 +1,277 @@
+Overview
+You are building a Zora-style "creator coin" platform where anyone can launch their own upgradable ERC20 token, with:
+
+Creator and protocol fees (split per transfer)
+Creators can claim their rewards; protocol treasury claims protocol fees
+Fully upgradable (UUPS proxy pattern)
+Gasless (ERC2771Context meta-transactions support)
+Multicall (batch actions)
+Operator filtering (extendable)
+Media support — coins can hold a URI for artwork/audio/video (upload offchain, link onchain)
+Rich events for analytics
+Compatible with Zora SDK/Uniswap for future trading pools
+You will deploy on Base Sepolia or Sepolia, but code will work on any EVM chain.
+
+Steps:
+Prepare Replit
+Add/Write the Contract Source Files
+Compile the Contracts
+Deploy the CreatorCoin logic contract
+Deploy the CreatorCoinFactory pointing to the logic contract
+Create new creator coins from the factory (test!)
+(Optionally) Interact via frontend and MetaTx relayer
+(Optionally) Plug in media uploader, operator filter, and Zora SDK for pools
+1️⃣ Prepare Replit
+Create a new Replit project using the “Solidity” or “Hardhat” (or “Foundry”, if available) template.
+If using manually, ensure you have OpenZeppelin Contracts v5.x+ in node_modules (for proxies and metaTx).
+2️⃣ Add Contract Source Files
+File: CreatorCoin.sol
+solidity
+
+Deploy Contract
+
+Download
+Copy code
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.22;
+
+import "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/metatx/ERC2771ContextUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/utils/MulticallUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+
+contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgradeable, MulticallUpgradeable, OwnableUpgradeable {
+    uint16 public creatorFeeBps;
+    uint16 public protocolFeeBps;
+    address public creator;
+    address public protocolTreasury;
+    string public mediaURI;
+
+    mapping(address => uint256) public unclaimedRewards;
+    uint256 public protocolUnclaimed;
+
+    event MediaURIUpdated(string newURI);
+    event RewardsClaimed(address indexed by, uint256 amount);
+    event ProtocolFeeClaimed(address indexed treasury, uint256 amount);
+    event FeePaid(address indexed from, uint256 creatorAmount, uint256 protocolAmount);
+
+    function initialize(
+        string memory name,
+        string memory symbol,
+        string memory _mediaURI,
+        address _creator,
+        uint16 _creatorFeeBps,
+        uint16 _protocolFeeBps,
+        address _protocolTreasury,
+        address _trustedForwarder,
+        uint256 initialSupply
+    ) public initializer {
+        __ERC20_init(name, symbol);
+        __UUPSUpgradeable_init();
+        __ERC2771Context_init(_trustedForwarder);
+        __Ownable_init(_creator);
+
+        creator = _creator;
+        creatorFeeBps = _creatorFeeBps;
+        protocolFeeBps = _protocolFeeBps;
+        protocolTreasury = _protocolTreasury;
+        mediaURI = _mediaURI;
+
+        _mint(_creator, initialSupply);
+    }
+
+    // Overridden transfer for fee on transfer and distributions
+    function _transfer(address from, address to, uint256 amount) internal override {
+        uint256 creatorFee = (amount * creatorFeeBps) / 10000;
+        uint256 protocolFee = (amount * protocolFeeBps) / 10000;
+        uint256 finalAmount = amount - creatorFee - protocolFee;
+        if (creatorFee > 0) {
+            super._transfer(from, address(this), creatorFee);
+            unclaimedRewards[creator] += creatorFee;
+        }
+        if (protocolFee > 0) {
+            super._transfer(from, address(this), protocolFee);
+            protocolUnclaimed += protocolFee;
+        }
+        super._transfer(from, to, finalAmount);
+        emit FeePaid(from, creatorFee, protocolFee);
+    }
+
+    function claimRewards() external {
+        uint256 amt = unclaimedRewards[_msgSender()];
+        require(amt > 0, "No rewards");
+        unclaimedRewards[_msgSender()] = 0;
+        _transfer(address(this), _msgSender(), amt);
+        emit RewardsClaimed(_msgSender(), amt);
+    }
+
+    function claimProtocolFee() external {
+        require(_msgSender() == protocolTreasury, "Not treasurer");
+        uint256 amt = protocolUnclaimed;
+        require(amt > 0, "No fee");
+        protocolUnclaimed = 0;
+        _transfer(address(this), _msgSender(), amt);
+        emit ProtocolFeeClaimed(_msgSender(), amt);
+    }
+
+    function updateMediaURI(string memory newURI) external onlyOwner {
+        mediaURI = newURI;
+        emit MediaURIUpdated(newURI);
+    }
+
+    function _authorizeUpgrade(address) internal override onlyOwner {}
+
+    // Required override for ERC2771Context
+    function _msgSender() internal view override(ContextUpgradeable, ERC2771ContextUpgradeable) returns (address) {
+        return ERC2771ContextUpgradeable._msgSender();
+    }
+    function _msgData() internal view override(ContextUpgradeable, ERC2771ContextUpgradeable) returns (bytes calldata) {
+        return ERC2771ContextUpgradeable._msgData();
+    }
+}
+File: CreatorCoinFactory.sol
+solidity
+
+Deploy Contract
+
+Download
+Copy code
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.22;
+
+import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/utils/MulticallUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/metatx/ERC2771ContextUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
+import "./CreatorCoin.sol";
+
+contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpgradeable, ERC2771ContextUpgradeable {
+    event CreatorCoinDeployed(address indexed creator, address coin, string name, string symbol, string mediaURI);
+    event ProtocolFeeChanged(uint256 newBps, address newRecipient);
+
+    address public logicImplementation;
+    address public trustedForwarder;
+    address public protocolTreasury;
+    uint16 public protocolFeeBps;
+    address[] public allCoins;
+
+    function initialize(address _logic, address _forwarder, address _protocolTreasury, uint16 _feeBps) initializer public {
+        __Ownable_init(msg.sender);
+        __UUPSUpgradeable_init();
+        __ERC2771Context_init(_forwarder);
+        logicImplementation = _logic;
+        trustedForwarder = _forwarder;
+        protocolTreasury = _protocolTreasury;
+        protocolFeeBps = _feeBps;
+    }
+
+    function createCreatorCoin(
+        string memory name,
+        string memory symbol,
+        string memory mediaURI,
+        uint16 creatorFeeBps,
+        uint256 initialSupply
+    ) external returns (address coin) {
+        bytes memory data = abi.encodeWithSelector(
+            CreatorCoin(address(0)).initialize.selector,
+            name, symbol, mediaURI, _msgSender(), creatorFeeBps, protocolFeeBps, protocolTreasury, trustedForwarder, initialSupply
+        );
+        coin = address(new ERC1967Proxy(logicImplementation, data));
+        allCoins.push(coin);
+        emit CreatorCoinDeployed(_msgSender(), coin, name, symbol, mediaURI);
+    }
+
+    function setProtocolFee(uint16 newFeeBps, address newTreasury) external onlyOwner {
+        require(newFeeBps <= 1000, "Excessive fee");
+        protocolFeeBps = newFeeBps;
+        protocolTreasury = newTreasury;
+        emit ProtocolFeeChanged(newFeeBps, newTreasury);
+    }
+
+    function _authorizeUpgrade(address) internal override onlyOwner {}
+
+    // You can expand with operator filtering/more registry features here
+    function getAllCoins() external view returns (address[] memory) { return allCoins; }
+}
+3️⃣ Compile the Contracts
+In Replit/Hardhat/Foundry, run your respective compile scripts.
+Hardhat: npx hardhat compile
+Foundry: forge build
+Replit: Click "Run" or "Compile" for Solidity
+4️⃣ Deploy the CreatorCoin Logic Contract
+Why: The logic contract is a template, used by the factory to create proxies for every new creator coin.
+How:
+
+In your deploy script or console, deploy CreatorCoin first (not as a proxy).
+E.g. (Hardhat JS code):
+javascript
+Download
+Copy code
+const CreatorCoin = await ethers.getContractFactory("CreatorCoin");
+const coinLogic = await CreatorCoin.deploy();
+await coinLogic.deployed();
+console.log("Logic contract deployed at:", coinLogic.address);
+On Replit/console: Use the deploy UI or deploy directly.
+5️⃣ Deploy the CreatorCoinFactory (as UUPS proxy, not direct!)
+How:
+
+Deploy the CreatorCoinFactory via an upgradable pattern (OZ plugins, scripts, or deploy as regular contract but initialize):
+initialize(logicImpl, trustedForwarder, protocolTreasury, protocolFeeBps)
+logicImpl: address from step 4
+trustedForwarder: address of your metaTx relayer (can use dummy e.g. 0x000...) if none deployed
+protocolTreasury: your protocol treasury wallet (can use your deployer address)
+protocolFeeBps: default, e.g. 100 = 1%
+Example Hardhat deploy:
+
+javascript
+Download
+Copy code
+const Factory = await ethers.getContractFactory("CreatorCoinFactory");
+const factory = await upgrades.deployProxy(Factory, [
+  logicAddress,            // from logic step above
+  trustedForwarderAddress, // can be e.g. `0x0000000000000000000000000000000000000000`
+  treasuryAddress,
+  100   // 1% protocol fee in basis points
+]);
+console.log("Factory proxy at:", factory.address);
+Or call initialize() manually if using direct deploy.
+
+6️⃣ Create New Creator Coins via Factory
+Call createCreatorCoin(name, symbol, mediaURI, creatorFeeBps, initialSupply)
+mediaURI: (link to IPFS/Arweave - upload in frontend or use pinata/web3.storage via browser)
+creatorFeeBps: e.g. 200 = 2%
+initialSupply: e.g. 1,000,000 * 10^18
+Example (JS script):
+
+javascript
+Download
+Copy code
+const factory = await ethers.getContractAt("CreatorCoinFactory", factoryAddress);
+const tx = await factory.createCreatorCoin(
+  "TESTCOIN",
+  "TST",
+  "ipfs://Qm...yourmedia...",
+  200,       // 2% creator fee
+  ethers.utils.parseUnits("1000000", 18)
+);
+await tx.wait();
+7️⃣ Extra: Adding Gasless Meta-tx
+Deploy a GSN/RelayHub Forwarder (ERC2771), or use Biconomy/Gelato for relaying.
+Pass their address as trustedForwarder when initializing the Factory.
+Your app must sign messages and relay them (relayer infra/api required).
+8️⃣ Extra: Operator Filtering, Media Upload, and Zora SDK
+Operator Filtering: Extend contracts with a registry of allowed/blocked addresses; check in _transfer.
+Media: Upload via web3.storage/pinata/nft.storage; pass ipfs:// URI to factory.
+Zora SDK: On coin creation, after deploy, use Zora/Uniswap SDK to initialize pool, enable DEX trading.
+9️⃣ Frontend/Offchain Integration
+Fetch list of coins: getAllCoins()
+For each coin, display mediaURI, symbol, feeBps
+“Claim” rewards via claimRewards()
+Deploy new coin with name, symbol, supply, fee, and media URI
+✨ Tips for Real Deployment
+Use OpenZeppelin's Upgrades plugins (Hardhat Upgrades, Foundry guide) for deploying and upgrading.
+MetaTx/gasless: Use Gelato relay or Biconomy for production.
+For operator filtering, see OpenSea OwnerFilterer for implementation inspiration.
+For fast IPFS upload, use web3.storage or nft.storage.

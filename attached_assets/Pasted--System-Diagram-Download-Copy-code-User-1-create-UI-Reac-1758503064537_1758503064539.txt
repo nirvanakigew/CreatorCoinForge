@@ -1,0 +1,161 @@
+🟢 System Diagram
+Download
+Copy code
+[User] ──┐
+         │ 1. create
+         ▼
+[     UI (React/Next + Wallet + FileUpload)     ]
+         │           ▲  ︷        ▲
+         │           │  ︸media   │
+         ▼           │   info    │ events/data
+[   CreatorCoinFactory (Upgradeable, ERC2771)   ]◀───────────────────────────────[Indexer/Analytics]
+         │                                  ▲     ▲
+         │ 2. deploy proxy                  │     │ 3. logs, registry
+         ▼                                  │     │
+[     CreatorCoin (UUPS/Transparent Proxy)  ]─────┘
+         │                       │
+         │  ◄───── claim         │
+         │      owner/creator    │
+         │                       │
+         ▼                       ▼
+[ Rewards Payout ]         [ Protocol Treasury ]
+         (ETH/erc20)            (Fee%)
+                                       ▲
+               swaps/trades            │
+         ◄─────────────────────────────┘
+         │    [Zora SDK  /  Uniswap V4 pool]
+[ Anyone ]──┴────────────►   [Liquidity Pool]
+Legend:
+All creator coins are deployed “by” the Factory (creator pays, gasless support).
+Users interact with the Factory to create coins and with coins for trading/claiming.
+Pools are initiated after deploy via frontend using Uniswap/Zora SDK.
+Rewards/fees flow to both the creator and protocol treasury.
+Media is uploaded offchain (IPFS/Arweave) and URI is stored in coin’s metadata.
+Events/logs flow to analytics/indexers.
+🟦 Key Contracts & Main Flows
+1. CreatorCoinFactory (Upgradeable, ERC2771 for meta-tx)
+Deploys new creator coins as upgradable proxies (UUPS or transparent proxy).
+Stores protocol-wide config:
+Protocol fee % and fee recipient (treasury)
+Admin/owner roles
+Supported media types/validation
+Registry of all coins
+Emits CreatorCoinDeployed, ProtocolConfigUpdated events
+2. CreatorCoin (Upgradeable Proxy)
+Standard ERC20 interface.
+Storage for:
+Creator address
+Protocol fee settings from factory
+Fee logic: split by protocol/creator, upgradable.
+Unclaimed rewards balance for creator
+Media URI field (e.g. IPFS/Arweave URL to JPEG/PNG/MP4 etc)
+ERC-2771Context (metaTx support)
+Multicall support (multiple actions in one tx)
+Operator filtering (optionally restrict/block addresses/operators)
+Emits rich analytics events: FeePaid, RewardClaimed, MediaUpdated, etc.
+3. Optional Upgrades/Modules
+Rewards module: Only creators can claim; protocol fee handled transparently.
+Operator filtering registry module: List of allowed/blocked addresses.
+🟨 High-level Sequence of Events
+1. User Creates a Coin
+UI lets user choose name, symbol, media, fees.
+Uploads media to IPFS, gets URI.
+UI calls Factory’s createCreatorCoin via ERC2771 (gasless or regular).
+Factory deploys proxy, points to implementation, saves in registry.
+2. Pool Initialization
+UI/SDK calls Uniswap/Zora SDK to initialize a Pool for trading after deploy.
+3. Trading & Fee Flow
+All transfers/swaps pay:
+Configured % fee to creator (claimable anytime)
+Configured % to protocol treasury
+Claiming rewards handled by creator (via claim function).
+4. MetaTx, Upgrades, Analytics
+All user actions can be signed and relayed.
+Owner(s) can upgrade implementation logic.
+All actions/events recorded for indexers, analytics, dashboards.
+5. Media
+Media URI stored per coin. UI fetches and displays rich content.
+Admin or creator can update coin’s media if permissioned.
+🟩 Storage Variables and Key Functions
+Factory:
+mapping(address => address) public creatorToCoin
+address[] public allCoins
+uint16 public protocolFeeBps
+address public protocolTreasury
+address public logicImplementation (for upgrade)
+function createCreatorCoin() (with params and optional metaTx)
+function upgradeImplementation() (admin only)
+CreatorCoin:
+address public creator
+string public mediaURI
+uint16 public feeBps (creator)
+uint16 public protocolFeeBps
+address public protocolTreasury
+mapping(address => uint256) public rewards
+uint256 public unclaimedProtocolFee
+function claimRewards() (creator)
+function claimProtocolFee() (treasury)
+function updateMediaURI(string memory) (creator or admin)
+Overridden _transfer to apply fees/split
+Multicall and ERC2771Context
+☁️ Offchain/Frontend Components
+File uploader (to IPFS etc, then stores returned URI)
+MetaTx relay service (Biconomy, Gelato, or custom)
+“Explore Coins” page: lists all coins, their media, creator, fees
+“Create Coin”: form with media upload, preview, deploy
+“Trade” and “Claim” UIs
+Zora/Uniswap SDK integration after pool creation
+💡 Summary Table
+Feature	Where Stored/Handled	Upgradable?	Supports MetaTx?	Event Logging?	Offchain Needed?
+Creator Coin Registry	Factory	YES	YES	YES	-
+ERC20, Custom Fee Logic	CreatorCoin proxy	YES	YES	YES	-
+Protocol Fee	Factory/Coin	YES	YES	YES	-
+Media (IPFS URI)	CreatorCoin	YES	YES	YES	IPFS/File uploader
+Operator Filter	Factory/Coin registry	YES	YES	YES	-
+Rewards/Claim	CreatorCoin	YES	YES	YES	-
+Trading SDK integration	Offchain, via pool/DEX	-	-	YES	SDK integration
+🧩 Next Step
+On your approval, I will provide upgradable contract code structure (using OpenZeppelin UUPS proxy + ERC2771 metaTx + protocol/creator fee split + media/IPFS + events, etc) ready for Base Sepolia/testnet deployment.
+
+If you want a graphical system diagram (UML/flow/box chart) for docs/presentations, just say the word!
+
+Please confirm, adjust, or ask questions before I proceed to coding!
+
+Copy message
+proceed to next
+
+Copy message
+Excellent—let’s move to the upgraded contract code design!
+
+🟢 Key Architectural Choices for Implementation
+Proxy Pattern:
+We’ll use OpenZeppelin’s UUPS Proxy for upgradable CreatorCoin logic.
+
+MetaTx:
+ERC-2771 support will be enabled for factory and all deployed coins, so relayer/gasless is possible.
+
+Protocol/Creator Fee:
+Split on every transfer, claimable by each party.
+
+Media/IPFS:
+URI stored at the coin level.
+
+Operator Filtering & Multicall:
+Operator registry can be managed at the factory and checked in _transfer; Multicall using OZ’s implementation.
+
+Events:
+Rich events on deploy, transfer, trading, claiming, media updates.
+
+1. CreatorCoinFactory (UUPS, ERC2771)
+Deploys upgradable proxy (CreatorCoin) for each user-requested coin.
+Maintains registry and protocol-wide settings.
+Emits CreatorCoinDeployed.
+Can be upgraded and support future add-ons.
+2. CreatorCoin (UUPS, ERC2771, Multicall)
+Fully upgradeable logic.
+Stores all metadata, media URI, fee settings.
+Custom fee logic (protocol + creator fee).
+ERC-20 interface with claim, metaTx, event-rich.
+Optional: Functionality to update media URI, with access control.
+3. Interfaces and Registry
+Protocol-level admin functions and events defined for smooth upgrades.

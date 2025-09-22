@@ -35,7 +35,7 @@ export default function Layout({ children }: LayoutProps) {
 
   const exploreItems = [
     { icon: Star, label: 'Featured', href: '/explore?tab=featured' },
-    { icon: TrendingUp, label: 'Top Creators', href: '/explore?tab=top-creators' },
+    { icon: TrendingUp, label: 'Top Creators', href: '/creators' },
     { icon: Calendar, label: 'Weekly Top Traders', href: '/explore?tab=weekly' },
     { icon: Grid3X3, label: 'Videos', href: '/explore?tab=videos' },
     { icon: List, label: 'Top Posts', href: '/explore?tab=posts' },

@@ -11,6 +11,7 @@ import Search from "@/pages/Search";
 import Activity from "@/pages/Activity";
 import Profile from "@/pages/Profile";
 import Coin from "@/pages/Coin";
+import Creators from "@/pages/Creators";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -27,6 +28,7 @@ function Router() {
       <Route path="/search" component={Search} />
       <Route path="/activity" component={Activity} />
       <Route path="/profile" component={Profile} />
+      <Route path="/creators" component={Creators} />
       <Route component={NotFound} />
     </Switch>
   );

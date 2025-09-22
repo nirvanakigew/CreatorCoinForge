@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Loader2, Rocket, ChevronDown, AlertCircle, CheckCircle, Wifi, WifiOff } from "lucide-react";
+import { Loader2, Rocket, ChevronDown, AlertCircle, CheckCircle, Wifi, WifiOff, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/Layout";
 import WalletConnection from "@/components/WalletConnection";
@@ -39,6 +39,40 @@ export default function Create() {
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid File",
+        description: "Please select an image file (PNG, JPG, GIF)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "File Too Large",
+        description: "Image must be less than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Create preview URL
+    const previewUrl = URL.createObjectURL(file);
+    handleInputChange('imageUri', previewUrl);
+
+    toast({
+      title: "Image Uploaded",
+      description: "Your token image has been selected",
+    });
   };
 
   const isBaseSepolia = wallet.chainId === 84532;
@@ -193,15 +227,52 @@ export default function Create() {
               </div>
             </div>
 
+            {/* Image Upload */}
             <div className="space-y-2">
-              <Label htmlFor="imageUri">Token Image URL</Label>
-              <Input
-                id="imageUri"
-                placeholder="https://example.com/token-image.png"
-                value={formData.imageUri}
-                onChange={(e) => handleInputChange('imageUri', e.target.value)}
-                data-testid="input-image-uri"
-              />
+              <Label>Token Image</Label>
+              <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary transition-colors">
+                <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                <p className="text-muted-foreground mb-2">Drop your image here or click to browse</p>
+                <p className="text-xs text-muted-foreground mb-3">Supports PNG, JPG, GIF (max 10MB)</p>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  id="image-upload"
+                  data-testid="input-image-upload"
+                />
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => document.getElementById('image-upload')?.click()}
+                  data-testid="button-choose-image"
+                >
+                  Choose Image
+                </Button>
+              </div>
+
+              {/* Image Preview */}
+              {formData.imageUri && (
+                <div className="relative mt-3">
+                  <img 
+                    src={formData.imageUri} 
+                    alt="Token preview" 
+                    className="w-24 h-24 object-cover rounded-lg mx-auto"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute -top-2 -right-2 h-6 w-6 p-0 bg-destructive text-destructive-foreground rounded-full"
+                    onClick={() => handleInputChange('imageUri', '')}
+                    data-testid="button-remove-image"
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

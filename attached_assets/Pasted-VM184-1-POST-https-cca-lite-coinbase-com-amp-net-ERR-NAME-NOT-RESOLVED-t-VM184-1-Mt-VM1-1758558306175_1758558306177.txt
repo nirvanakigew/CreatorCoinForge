@@ -1,0 +1,55 @@
+VM184:1 
+ POST https://cca-lite.coinbase.com/amp net::ERR_NAME_NOT_RESOLVED
+_t	@	VM184:1
+Mt	@	VM184:1
+(anonymous)	@	VM184:1
+setTimeout		
+Pt	@	VM184:1
+(anonymous)	@	VM184:1
+requestIdleCallback		
+yt	@	VM184:1
+$t	@	VM184:1
+analyticsTracker	@	VM184:1
+u	@	VM184:1
+requestIdleCallback		
+N	@	VM184:1
+q	@	VM184:1
+(anonymous)	@	VM184:1
+setTimeout		
+q	@	VM184:1
+(anonymous)	@	VM184:1
+(anonymous)	@	VM184:1
+(anonymous)	@	VM184:1
+o	@	VM184:1
+s	@	VM184:1
+(anonymous)	@	VM184:1
+Promise.then		
+(anonymous)	@	VM184:1
+
+contracts.ts:142 Event parsing failed, trying getAllCoins approach...
+contracts.ts:154 Error creating creator coin: Error: Failed to get deployed coin address from transaction
+    at ContractService.createCreatorCoin (contracts.ts:152:13)
+    at async handleCreateToken (Create.tsx:96:27)
+createCreatorCoin	@	contracts.ts:154
+await in createCreatorCoin		
+handleCreateToken	@	Create.tsx:96
+Create.tsx:128 Error creating token: Error: Failed to get deployed coin address from transaction
+    at ContractService.createCreatorCoin (contracts.ts:152:13)
+    at async handleCreateToken (Create.tsx:96:27)
+handleCreateToken	@	Create.tsx:128
+await in handleCreateToken		
+callCallback2	@	chunk-Z2GUPSCO.js?v=9264c6e9:3674
+invokeGuardedCallbackDev	@	chunk-Z2GUPSCO.js?v=9264c6e9:3699
+invokeGuardedCallback	@	chunk-Z2GUPSCO.js?v=9264c6e9:3733
+invokeGuardedCallbackAndCatchFirstError	@	chunk-Z2GUPSCO.js?v=9264c6e9:3736
+executeDispatch	@	chunk-Z2GUPSCO.js?v=9264c6e9:7014
+processDispatchQueueItemsInOrder	@	chunk-Z2GUPSCO.js?v=9264c6e9:7034
+processDispatchQueue	@	chunk-Z2GUPSCO.js?v=9264c6e9:7043
+dispatchEventsForPlugins	@	chunk-Z2GUPSCO.js?v=9264c6e9:7051
+(anonymous)	@	chunk-Z2GUPSCO.js?v=9264c6e9:7174
+batchedUpdates$1	@	chunk-Z2GUPSCO.js?v=9264c6e9:18913
+batchedUpdates	@	chunk-Z2GUPSCO.js?v=9264c6e9:3579
+dispatchEventForPluginEventSystem	@	chunk-Z2GUPSCO.js?v=9264c6e9:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay	@	chunk-Z2GUPSCO.js?v=9264c6e9:5478
+dispatchEvent	@	chunk-Z2GUPSCO.js?v=9264c6e9:5472
+dispatchDiscreteEvent	@	chunk-Z2GUPSCO.js?v=9264c6e9:5449

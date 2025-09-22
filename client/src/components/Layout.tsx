@@ -3,10 +3,10 @@ import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import WalletConnection from '@/components/WalletConnection';
-import { 
-  Home, 
-  Search, 
-  Plus, 
+import {
+  Home,
+  Search,
+  Plus,
   Bell,
   User,
   Compass,
@@ -64,8 +64,8 @@ export default function Layout({ children }: LayoutProps) {
             {sidebarItems.map((item) => (
               <Link key={item.href} href={item.href}>
                 <div className={`w-full flex items-center px-3 py-3 rounded-lg transition-colors ${
-                  isActive(item.href) 
-                    ? 'bg-gray-100 text-gray-900' 
+                  isActive(item.href)
+                    ? 'bg-gray-100 text-gray-900'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                 }`}>
                   <item.icon className="w-5 h-5 flex-shrink-0" />
@@ -106,8 +106,8 @@ export default function Layout({ children }: LayoutProps) {
                 {exploreItems.map((item) => (
                   <Link key={item.href} href={item.href}>
                     <div className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      location?.includes(item.href.split('=')[1]) 
-                        ? 'bg-gray-100 text-gray-900' 
+                      location?.includes(item.href.split('=')[1])
+                        ? 'bg-gray-100 text-gray-900'
                         : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                     }`}>
                       <item.icon className="w-4 h-4" />

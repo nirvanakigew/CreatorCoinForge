@@ -1,5 +1,5 @@
 
-import { ethers } from "hardhat";
+import hre from "hardhat";
 import fs from "fs";
 
 async function main() {
@@ -17,7 +17,7 @@ async function main() {
   
   try {
     // Connect to the factory contract
-    const CreatorCoinFactory = await ethers.getContractFactory("CreatorCoinFactory");
+    const CreatorCoinFactory = await hre.ethers.getContractFactory("CreatorCoinFactory");
     const factory = CreatorCoinFactory.attach(deployment.creatorCoinFactory);
     
     console.log("\nFactory Contract Verification:");

@@ -5,6 +5,11 @@
       "address": "0x26FaE32f64e5D6a1C9ED8F6d72648D0a6B5f66B4",
       "txHash": "0x7e78bcd93063dd2c7651da87b2b9d4186ef11b07ecaee676093a5833891a718c",
       "kind": "uups"
+    },
+    {
+      "address": "0x93f05c8B10366DA2ECE8A34eAacAe3493c5295f7",
+      "txHash": "0x2cb54bdcc88bedba9dedfe07c459e1c6140ae32b6b76bf910b344e843ff826a2",
+      "kind": "uups"
     }
   ],
   "impls": {

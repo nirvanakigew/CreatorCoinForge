@@ -42,7 +42,7 @@ export default function Layout({ children }: LayoutProps) {
   ];
 
   const isActive = (path: string) => {
-    return location && typeof location === 'string' && location.startsWith(path);
+    return location && typeof location === 'string' ? location.startsWith(path) : false;
   };
 
   return (

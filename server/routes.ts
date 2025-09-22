@@ -488,6 +488,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check deployed coins from blockchain
+  app.get('/api/coins/deployed', async (req, res) => {
+    try {
+      // This would connect to the blockchain and fetch deployed coins
+      // For now, return deployment info
+      const fs = await import('fs');
+      const deploymentPath = './deployments/baseSepolia.json';
+
+      if (fs.existsSync(deploymentPath)) {
+        const deployment = JSON.parse(fs.readFileSync(deploymentPath, 'utf8'));
+        res.json({
+          success: true,
+          deployment,
+          message: 'Factory contract deployed successfully'
+        });
+      } else {
+        res.json({
+          success: false,
+          message: 'No deployment found'
+        });
+      }
+    } catch (error) {
+      console.error('Error checking deployment:', error);
+      res.status(500).json({ error: 'Failed to check deployment' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

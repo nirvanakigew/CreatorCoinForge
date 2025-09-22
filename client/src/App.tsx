@@ -1,5 +1,5 @@
-
 import { Switch, Route } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/Home";
@@ -10,7 +10,10 @@ import Dashboard from "@/pages/Dashboard";
 import Search from "@/pages/Search";
 import Activity from "@/pages/Activity";
 import Profile from "@/pages/Profile";
+import Coin from "@/pages/Coin";
 import NotFound from "@/pages/not-found";
+
+const queryClient = new QueryClient();
 
 function Router() {
   return (
@@ -18,7 +21,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/explore" component={Explore} />
       <Route path="/create" component={Create} />
-      <Route path="/coin/:contractAddress" component={Trade} />
+      <Route path="/coin/:address" component={Coin} />
       <Route path="/trade/:contractAddress" component={Trade} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/search" component={Search} />
@@ -33,7 +36,9 @@ function App() {
   return (
     <TooltipProvider>
       <Toaster />
-      <Router />
+      <QueryClientProvider client={queryClient}>
+        <Router />
+      </QueryClientProvider>
     </TooltipProvider>
   );
 }

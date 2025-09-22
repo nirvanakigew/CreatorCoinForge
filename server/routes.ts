@@ -6,6 +6,75 @@ import { z } from "zod";
 import { eq, desc, and, or, like, sql } from "drizzle-orm";
 import { creatorCoins, notifications, follows, comments, shares, friendRequests, rewards, type CreatorCoin, type Notification, type Follow, type Comment, type Share, type FriendRequest, type Reward } from "@shared/schema";
 import { db } from "./db"; // Assuming db is imported from somewhere
+import { ethers } from "ethers";
+
+// Contract configuration
+const FACTORY_ADDRESS = "0x93f05c8B10366DA2ECE8A34eAacAe3493c5295f7";
+const BASE_SEPOLIA_RPC = "https://sepolia.base.org";
+
+const FACTORY_ABI = [
+  "function getAllCoins() view returns (address[])",
+  "function getTotalCoins() view returns (uint256)",
+  "event CreatorCoinDeployed(address indexed creator, address coin, string name, string symbol, string mediaURI)"
+];
+
+const COIN_ABI = [
+  "function name() view returns (string)",
+  "function symbol() view returns (string)",
+  "function totalSupply() view returns (uint256)",
+  "function creator() view returns (address)",
+  "function mediaURI() view returns (string)",
+  "function creatorFeeBps() view returns (uint16)",
+  "function protocolFeeBps() view returns (uint16)"
+];
+
+async function fetchCoinsFromBlockchain() {
+  try {
+    const provider = new ethers.JsonRpcProvider(BASE_SEPOLIA_RPC);
+    const factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, provider);
+
+    const coinAddresses = await factory.getAllCoins();
+    console.log(`Found ${coinAddresses.length} coins on blockchain`);
+
+    const coinInfos = [];
+
+    for (const address of coinAddresses) {
+      try {
+        const coin = new ethers.Contract(address, COIN_ABI, provider);
+
+        const [name, symbol, totalSupply, creator, mediaURI, creatorFeeBps, protocolFeeBps] = await Promise.all([
+          coin.name(),
+          coin.symbol(),
+          coin.totalSupply(),
+          coin.creator(),
+          coin.mediaURI(),
+          coin.creatorFeeBps(),
+          coin.protocolFeeBps()
+        ]);
+
+        coinInfos.push({
+          address: address.toLowerCase(),
+          name,
+          symbol,
+          totalSupply: ethers.formatEther(totalSupply),
+          creator: creator.toLowerCase(),
+          mediaURI,
+          creatorFeeBps: Number(creatorFeeBps),
+          protocolFeeBps: Number(protocolFeeBps),
+          createdAt: new Date().toISOString()
+        });
+      } catch (error) {
+        console.error(`Error fetching info for coin ${address}:`, error);
+      }
+    }
+
+    return coinInfos;
+  } catch (error) {
+    console.error("Error fetching coins from blockchain:", error);
+    return [];
+  }
+}
+
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
@@ -42,46 +111,168 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Creator Coin routes
-  // Get all coins
+  // Get all coins with pagination - fetch from blockchain and sync with DB
   app.get("/api/coins", async (req, res) => {
     try {
-      const coins = await db.select().from(creatorCoins).orderBy(sql`${creatorCoins.createdAt} DESC`);
-      console.log("Fetched coins:", coins.length);
-      res.json(coins);
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = (page - 1) * limit;
+
+      // Fetch latest coins from blockchain
+      const blockchainCoins = await fetchCoinsFromBlockchain();
+
+      // Sync with database
+      for (const coinInfo of blockchainCoins) {
+        try {
+          // Check if coin already exists
+          const existing = await db
+            .select()
+            .from(creatorCoins)
+            .where(eq(creatorCoins.contractAddress, coinInfo.address))
+            .limit(1);
+
+          if (existing.length === 0) {
+            // Insert new coin
+            await db.insert(creatorCoins).values({
+              ...coinInfo,
+              contractAddress: coinInfo.address,
+              creatorAddress: coinInfo.creator,
+              description: `Creator coin for ${coinInfo.name}`,
+              mediaURI: coinInfo.mediaURI.startsWith('ipfs://') ?
+                `https://ipfs.io/ipfs/${coinInfo.mediaURI.replace('ipfs://', '')}` :
+                coinInfo.mediaURI,
+              createdAt: new Date(coinInfo.createdAt),
+              updatedAt: new Date(coinInfo.createdAt), // Assuming createdAt is the most recent update if new
+            });
+            console.log(`Synced new coin: ${coinInfo.name} (${coinInfo.address})`);
+          }
+        } catch (error) {
+          console.error(`Error syncing coin ${coinInfo.address}:`, error);
+        }
+      }
+
+      // Fetch from database with pagination
+      const allCoins = await db
+        .select()
+        .from(creatorCoins)
+        .orderBy(desc(creatorCoins.createdAt))
+        .limit(limit)
+        .offset(offset);
+
+      const total = await db.select().from(creatorCoins);
+
+      res.json({
+        coins: allCoins,
+        pagination: {
+          page,
+          limit,
+          total: total.length,
+          pages: Math.ceil(total.length / limit),
+        },
+        synced: blockchainCoins.length,
+      });
     } catch (error) {
       console.error("Error fetching coins:", error);
       res.status(500).json({ error: "Failed to fetch coins" });
     }
   });
 
-  app.get("/api/coins/:id", async (req, res) => {
+  // Get single coin by ID or address
+  app.get("/api/coins/:identifier", async (req, res) => {
     try {
-      const coin = await storage.getCreatorCoin(req.params.id);
-      if (!coin) {
-        return res.status(404).json({ message: "Coin not found" });
+      const identifier = req.params.identifier;
+      let coin;
+
+      // Check if identifier is a contract address (starts with 0x)
+      if (identifier.startsWith('0x')) {
+        // Fetch by contract address
+        coin = await db
+          .select()
+          .from(creatorCoins)
+          .where(eq(creatorCoins.contractAddress, identifier.toLowerCase()))
+          .limit(1);
+
+        // If not found in DB, try to fetch from blockchain
+        if (coin.length === 0) {
+          try {
+            const provider = new ethers.JsonRpcProvider(BASE_SEPOLIA_RPC);
+            const coinContract = new ethers.Contract(identifier, COIN_ABI, provider);
+
+            const [name, symbol, totalSupply, creator, mediaURI, creatorFeeBps, protocolFeeBps] = await Promise.all([
+              coinContract.name(),
+              coinContract.symbol(),
+              coinContract.totalSupply(),
+              coinContract.creator(),
+              coinContract.mediaURI(),
+              coinContract.creatorFeeBps(),
+              coinContract.protocolFeeBps()
+            ]);
+
+            // Create coin info from blockchain data
+            const coinInfo = {
+              id: 0, // Temporary ID, will be assigned on insertion
+              name,
+              symbol,
+              contractAddress: identifier.toLowerCase(),
+              creatorAddress: creator.toLowerCase(),
+              description: `Creator coin for ${name}`,
+              mediaURI: mediaURI.startsWith('ipfs://') ?
+                `https://ipfs.io/ipfs/${mediaURI.replace('ipfs://', '')}` :
+                mediaURI,
+              totalSupply: ethers.formatEther(totalSupply),
+              creatorFeeBps: Number(creatorFeeBps),
+              protocolFeeBps: Number(protocolFeeBps),
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            };
+
+            // Insert into database
+            const [insertedCoin] = await db.insert(creatorCoins).values(coinInfo).returning();
+            return res.json(insertedCoin);
+
+          } catch (blockchainError) {
+            console.error("Error fetching from blockchain:", blockchainError);
+            return res.status(404).json({ error: "Coin not found" });
+          }
+        }
+      } else {
+        // Fetch by numeric ID
+        const coinId = parseInt(identifier);
+        coin = await db
+          .select()
+          .from(creatorCoins)
+          .where(eq(creatorCoins.id, coinId))
+          .limit(1);
       }
-      res.json(coin);
+
+      if (coin.length === 0) {
+        return res.status(404).json({ error: "Coin not found" });
+      }
+
+      res.json(coin[0]);
     } catch (error) {
-      res.status(500).json({ message: "Failed to get coin" });
+      console.error("Error fetching coin:", error);
+      res.status(500).json({ error: "Failed to fetch coin" });
     }
   });
 
-  app.get("/api/coins/address/:contractAddress", async (req, res) => {
-    try {
-      const coin = await storage.getCreatorCoinByAddress(req.params.contractAddress);
-      if (!coin) {
-        return res.status(404).json({ message: "Coin not found" });
-      }
-      res.json(coin);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get coin" });
-    }
-  });
+  // This endpoint is now redundant as /api/coins handles fetching from blockchain
+  // app.get("/api/coins/address/:contractAddress", async (req, res) => {
+  //   try {
+  //     const coin = await storage.getCreatorCoinByAddress(req.params.contractAddress);
+  //     if (!coin) {
+  //       return res.status(404).json({ message: "Coin not found" });
+  //     }
+  //     res.json(coin);
+  //   } catch (error) {
+  //     res.status(500).json({ message: "Failed to get coin" });
+  //   }
+  // });
 
   app.get("/api/coins/creator/:address", async (req, res) => {
     try {
-      const coins = await storage.getCreatorCoinsByCreator(req.params.address);
-      res.json(coins);
+      const coinsByCreator = await storage.getCreatorCoinsByCreator(req.params.address);
+      res.json(coinsByCreator);
     } catch (error) {
       res.status(500).json({ message: "Failed to get creator coins" });
     }
@@ -104,8 +295,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Missing required fields" });
       }
 
+      // Use the existing schema for insertion to ensure data integrity
       const [newCoin] = await db.insert(creatorCoins).values({
         ...coinData,
+        contractAddress: coinData.contractAddress.toLowerCase(), // Ensure address is lowercased
+        creatorAddress: coinData.creatorAddress.toLowerCase(), // Ensure address is lowercased
         createdAt: new Date(),
         updatedAt: new Date(),
       }).returning();

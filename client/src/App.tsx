@@ -7,6 +7,9 @@ import Explore from "@/pages/Explore";
 import Create from "@/pages/Create";
 import Trade from "@/pages/Trade";
 import Dashboard from "@/pages/Dashboard";
+import Search from "@/pages/Search";
+import Activity from "@/pages/Activity";
+import Profile from "@/pages/Profile";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -18,6 +21,9 @@ function Router() {
       <Route path="/coin/:contractAddress" component={Trade} />
       <Route path="/trade/:contractAddress" component={Trade} />
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/search" component={Search} />
+      <Route path="/activity" component={Activity} />
+      <Route path="/profile" component={Profile} />
       <Route component={NotFound} />
     </Switch>
   );

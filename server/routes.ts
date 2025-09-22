@@ -111,7 +111,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Creator Coin routes
-  // Get all coins with pagination - fetch from blockchain and sync with DB
+  // Get all coins with pagination - fetch from blockchain and sync with in-memory storage
   app.get("/api/coins", async (req, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
@@ -121,28 +121,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Fetch latest coins from blockchain
       const blockchainCoins = await fetchCoinsFromBlockchain();
 
-      // Sync with database
+      // Sync with in-memory storage
       for (const coinInfo of blockchainCoins) {
         try {
-          // Check if coin already exists
-          const existing = await db
-            .select()
-            .from(creatorCoins)
-            .where(eq(creatorCoins.contractAddress, coinInfo.address))
-            .limit(1);
+          // Check if coin already exists in storage
+          const existing = await storage.getCreatorCoinByAddress(coinInfo.address);
 
-          if (existing.length === 0) {
+          if (!existing) {
             // Insert new coin
-            await db.insert(creatorCoins).values({
-              ...coinInfo,
+            await storage.createCreatorCoin({
               contractAddress: coinInfo.address,
+              name: coinInfo.name,
+              symbol: coinInfo.symbol,
               creatorAddress: coinInfo.creator,
+              creatorFeeBps: coinInfo.creatorFeeBps,
               description: `Creator coin for ${coinInfo.name}`,
-              mediaURI: coinInfo.mediaURI.startsWith('ipfs://') ?
-                `https://ipfs.io/ipfs/${coinInfo.mediaURI.replace('ipfs://', '')}` :
-                coinInfo.mediaURI,
-              createdAt: new Date(coinInfo.createdAt),
-              updatedAt: new Date(coinInfo.createdAt), // Assuming createdAt is the most recent update if new
+              mediaURI: coinInfo.mediaURI.startsWith('ipfs://') ? coinInfo.mediaURI : `ipfs://${coinInfo.mediaURI}`,
+              initialSupply: coinInfo.totalSupply,
             });
             console.log(`Synced new coin: ${coinInfo.name} (${coinInfo.address})`);
           }
@@ -151,23 +146,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Fetch from database with pagination
-      const allCoins = await db
-        .select()
-        .from(creatorCoins)
-        .orderBy(desc(creatorCoins.createdAt))
-        .limit(limit)
-        .offset(offset);
-
-      const total = await db.select().from(creatorCoins);
+      // Fetch from in-memory storage with pagination
+      const allCoins = await storage.getAllCreatorCoins();
+      const sortedCoins = allCoins.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+      });
+      
+      const paginatedCoins = sortedCoins.slice(offset, offset + limit);
 
       res.json({
-        coins: allCoins,
+        coins: paginatedCoins,
         pagination: {
           page,
           limit,
-          total: total.length,
-          pages: Math.ceil(total.length / limit),
+          total: allCoins.length,
+          pages: Math.ceil(allCoins.length / limit),
         },
         synced: blockchainCoins.length,
       });
@@ -185,15 +180,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check if identifier is a contract address (starts with 0x)
       if (identifier.startsWith('0x')) {
-        // Fetch by contract address
-        coin = await db
-          .select()
-          .from(creatorCoins)
-          .where(eq(creatorCoins.contractAddress, identifier.toLowerCase()))
-          .limit(1);
+        // Fetch by contract address from in-memory storage
+        coin = await storage.getCreatorCoinByAddress(identifier.toLowerCase());
 
-        // If not found in DB, try to fetch from blockchain
-        if (coin.length === 0) {
+        // If not found in storage, try to fetch from blockchain
+        if (!coin) {
           try {
             const provider = new ethers.JsonRpcProvider(BASE_SEPOLIA_RPC);
             const coinContract = new ethers.Contract(identifier, COIN_ABI, provider);
@@ -208,27 +199,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
               coinContract.protocolFeeBps()
             ]);
 
-            // Create coin info from blockchain data
-            const coinInfo = {
-              id: 0, // Temporary ID, will be assigned on insertion
+            // Create coin and store in in-memory storage
+            const newCoin = await storage.createCreatorCoin({
+              contractAddress: identifier.toLowerCase(),
               name,
               symbol,
-              contractAddress: identifier.toLowerCase(),
               creatorAddress: creator.toLowerCase(),
-              description: `Creator coin for ${name}`,
-              mediaURI: mediaURI.startsWith('ipfs://') ?
-                `https://ipfs.io/ipfs/${mediaURI.replace('ipfs://', '')}` :
-                mediaURI,
-              totalSupply: ethers.formatEther(totalSupply),
               creatorFeeBps: Number(creatorFeeBps),
-              protocolFeeBps: Number(protocolFeeBps),
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            };
+              description: `Creator coin for ${name}`,
+              mediaURI: mediaURI.startsWith('ipfs://') ? mediaURI : `ipfs://${mediaURI}`,
+              initialSupply: ethers.formatEther(totalSupply),
+            });
 
-            // Insert into database
-            const [insertedCoin] = await db.insert(creatorCoins).values(coinInfo).returning();
-            return res.json(insertedCoin);
+            return res.json(newCoin);
 
           } catch (blockchainError) {
             console.error("Error fetching from blockchain:", blockchainError);

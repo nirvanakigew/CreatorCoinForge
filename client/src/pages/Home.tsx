@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Search, TrendingUp, Users, DollarSign, ExternalLink, RefreshCw, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/Layout";
-import CoinCard from "@/components/CoinCard";
 import FollowButton from "@/components/FollowButton";
 import { type CreatorCoin } from "@shared/schema";
 import { type WalletState } from "@/lib/web3";
@@ -171,7 +170,78 @@ export default function Home() {
               </div>
             ) : (
               filteredCoins.map((coin) => (
-                <CoinCard key={coin.id} coin={coin} />
+                <Card key={coin.id} className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => window.location.href = `/coin/${coin.contractAddress}`}>
+                  <CardHeader>
+                    <div className="flex items-center space-x-4">
+                      {coin.imageUrl && coin.imageUrl !== 'ipfs://placeholder' ? (
+                        <img 
+                          src={coin.imageUrl} 
+                          alt={coin.name}
+                          className="w-12 h-12 rounded-full object-cover"
+                          onError={(e) => {
+                            // Fallback to gradient background
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                            target.nextElementSibling?.classList.remove('hidden');
+                          }}
+                        />
+                      ) : null}
+                      <div className={`w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center ${coin.imageUrl && coin.imageUrl !== 'ipfs://placeholder' ? 'hidden' : ''}`}>
+                        <span className="text-white font-bold text-lg">
+                          {coin.symbol.charAt(0)}
+                        </span>
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg">{coin.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">${coin.symbol}</p>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {coin.description}
+                      </p>
+
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-muted-foreground">Supply:</span>
+                        <span className="font-medium">
+                          {parseFloat(coin.totalSupply).toLocaleString()} {coin.symbol}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-muted-foreground">Creator:</span>
+                        <span className="font-mono text-xs">
+                          {coin.creator.slice(0, 6)}...{coin.creator.slice(-4)}
+                        </span>
+                      </div>
+
+                      {coin.creatorFeeBps !== undefined && (
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">Creator Fee:</span>
+                          <Badge variant="secondary">{(coin.creatorFeeBps / 100).toFixed(1)}%</Badge>
+                        </div>
+                      )}
+
+                      <div className="flex gap-2 pt-2">
+                        <Button size="sm" className="flex-1" onClick={(e) => {
+                          e.stopPropagation();
+                          window.location.href = `/trade/${coin.contractAddress}`;
+                        }}>
+                          <DollarSign className="w-4 h-4 mr-1" />
+                          Trade
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={(e) => {
+                          e.stopPropagation();
+                          window.open(`https://sepolia-explorer.base.org/address/${coin.contractAddress}`, '_blank');
+                        }}>
+                          <ExternalLink className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               ))
             )}
           </div>
@@ -191,7 +261,7 @@ export default function Home() {
                   </div>
                   <span className="font-medium text-gray-900">{coin.name}</span>
                 </div>
-                <FollowButton userId={coin.creatorAddress} />
+                <FollowButton userId={coin.creator} />
               </div>
             ))}
           </div>
@@ -201,77 +271,3 @@ export default function Home() {
   );
 }
 
-const CoinCard = ({ coin }: { coin: Coin }) => (
-  <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => window.location.href = `/coin/${coin.contractAddress}`}>
-    <CardHeader>
-      <div className="flex items-center space-x-4">
-        {coin.imageUrl && coin.imageUrl !== 'ipfs://placeholder' ? (
-          <img 
-            src={coin.imageUrl} 
-            alt={coin.name}
-            className="w-12 h-12 rounded-full object-cover"
-            onError={(e) => {
-              // Fallback to gradient background
-              const target = e.target as HTMLImageElement;
-              target.style.display = 'none';
-              target.nextElementSibling?.classList.remove('hidden');
-            }}
-          />
-        ) : null}
-        <div className={`w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center ${coin.imageUrl && coin.imageUrl !== 'ipfs://placeholder' ? 'hidden' : ''}`}>
-          <span className="text-white font-bold text-lg">
-            {coin.symbol.charAt(0)}
-          </span>
-        </div>
-        <div>
-          <CardTitle className="text-lg">{coin.name}</CardTitle>
-          <p className="text-sm text-muted-foreground">${coin.symbol}</p>
-        </div>
-      </div>
-    </CardHeader>
-    <CardContent>
-      <div className="space-y-3">
-        <p className="text-sm text-muted-foreground line-clamp-2">
-          {coin.description}
-        </p>
-
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Supply:</span>
-          <span className="font-medium">
-            {parseFloat(coin.totalSupply).toLocaleString()} {coin.symbol}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Creator:</span>
-          <span className="font-mono text-xs">
-            {coin.creator.slice(0, 6)}...{coin.creator.slice(-4)}
-          </span>
-        </div>
-
-        {coin.creatorFeeBps !== undefined && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Creator Fee:</span>
-            <Badge variant="secondary">{(coin.creatorFeeBps / 100).toFixed(1)}%</Badge>
-          </div>
-        )}
-
-        <div className="flex gap-2 pt-2">
-          <Button size="sm" className="flex-1" onClick={(e) => {
-            e.stopPropagation();
-            window.location.href = `/trade/${coin.contractAddress}`;
-          }}>
-            <DollarSign className="w-4 h-4 mr-1" />
-            Trade
-          </Button>
-          <Button size="sm" variant="outline" onClick={(e) => {
-            e.stopPropagation();
-            window.open(`https://sepolia-explorer.base.org/address/${coin.contractAddress}`, '_blank');
-          }}>
-            <ExternalLink className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
-);

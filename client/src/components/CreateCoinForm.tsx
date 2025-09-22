@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -58,6 +58,11 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       enableUpgradeable: true,
     },
   });
+
+  // Check balance when component mounts or estimated gas changes
+  useEffect(() => {
+    checkUserBalance();
+  }, [estimatedGas]);
 
   const createCoinMutation = useMutation({
     mutationFn: async (data: CreateCoinFormData) => {
@@ -175,7 +180,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       
       const account = getAccount(config);
       if (!account.address) {
-        setHasInsufficientBalance(false);
+        setHasInsufficientBalance(true); // No wallet connected means insufficient balance
         return;
       }
 
@@ -192,7 +197,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       setHasInsufficientBalance(balanceInEth < estimatedCostInEth);
     } catch (error) {
       console.error('Balance check error:', error);
-      setHasInsufficientBalance(false); // Don't block on error
+      setHasInsufficientBalance(true); // Be conservative on error
     }
   };
 

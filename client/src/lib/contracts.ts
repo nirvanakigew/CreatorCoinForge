@@ -171,18 +171,21 @@ export class ContractService {
 
       // Get current gas price
       const provider = await web3Service.getProvider();
-      const gasPrice = await provider.getFeeData();
+      const feeData = await provider.getFeeData();
+
+      // Use maxFeePerGas if available (EIP-1559), otherwise use gasPrice
+      const gasPrice = feeData.maxFeePerGas || feeData.gasPrice || ethers.parseUnits("20", "gwei");
 
       // Calculate total cost (gas limit * gas price)
-      const totalCostWei = gasLimit * (gasPrice.gasPrice || ethers.parseUnits("20", "gwei"));
+      const totalCostWei = gasLimit * gasPrice;
 
-      // Add 20% buffer for safety
-      const totalCostWithBuffer = totalCostWei * 120n / 100n;
+      // Add 50% buffer for safety (Base Sepolia can have gas price fluctuations)
+      const totalCostWithBuffer = totalCostWei * 150n / 100n;
 
       return ethers.formatEther(totalCostWithBuffer);
     } catch (error) {
       console.error("Error estimating gas:", error);
-      return "0.01"; // Fallback estimate
+      return "0.02"; // Higher fallback estimate for Base Sepolia
     }
   },
 

@@ -7,6 +7,8 @@ import { eq, desc, and, or, like, sql } from "drizzle-orm";
 import { creatorCoins, notifications, follows, comments, shares, friendRequests, rewards, type CreatorCoin, type Notification, type Follow, type Comment, type Share, type FriendRequest, type Reward } from "@shared/schema";
 import { db } from "./db"; // Assuming db is imported from somewhere
 import { ethers } from "ethers";
+import express from "express";
+import crypto from "crypto";
 
 // Contract configuration
 const FACTORY_ADDRESS = "0x93f05c8B10366DA2ECE8A34eAacAe3493c5295f7";
@@ -153,7 +155,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
         return dateB - dateA;
       });
-      
+
       const paginatedCoins = sortedCoins.slice(offset, offset + limit);
 
       res.json({
@@ -538,63 +540,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/notifications/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
-      // Fetch notifications from database
-      const mockNotifications = [
-        {
-          id: '1',
-          userId,
-          type: 'follow',
-          title: 'New Follower',
-          message: 'CryptoFan started following you!',
-          read: false,
-          createdAt: new Date(Date.now() - 3600000).toISOString()
-        },
-        {
-          id: '2',
-          userId,
-          type: 'comment',
-          title: 'New Comment',
-          message: 'Someone commented on your coin!',
-          read: false,
-          createdAt: new Date(Date.now() - 7200000).toISOString()
-        },
-        {
-          id: '3',
-          userId,
-          type: 'friend_request',
-          title: 'Friend Request',
-          message: 'Investor sent you a friend request!',
-          data: { requestId: 'req_123' },
-          read: false,
-          createdAt: new Date(Date.now() - 10800000).toISOString()
-        }
-      ];
-      res.json(mockNotifications);
+
+      const notifications = db
+        .select()
+        .from(schema.notifications)
+        .where(eq(schema.notifications.userId, userId))
+        .orderBy(desc(schema.notifications.createdAt))
+        .all();
+
+      res.json(notifications);
     } catch (error) {
       console.error('Error fetching notifications:', error);
-      res.status(500).json({ error: 'Failed to fetch notifications' });
+      res.status(500).json({ message: 'Failed to fetch notifications' });
     }
   });
 
   app.post('/api/notifications/:notificationId/read', async (req, res) => {
     try {
       const { notificationId } = req.params;
-      // Mark notification as read in database
+
+      db.update(schema.notifications)
+        .set({ read: true })
+        .where(eq(schema.notifications.id, notificationId))
+        .run();
+
       res.json({ success: true });
     } catch (error) {
       console.error('Error marking notification as read:', error);
-      res.status(500).json({ error: 'Failed to mark notification as read' });
+      res.status(500).json({ message: 'Failed to mark notification as read' });
     }
   });
 
   app.post('/api/notifications/:userId/read-all', async (req, res) => {
     try {
       const { userId } = req.params;
-      // Mark all notifications as read for user
+
+      db.update(schema.notifications)
+        .set({ read: true })
+        .where(eq(schema.notifications.userId, userId))
+        .run();
+
       res.json({ success: true });
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
-      res.status(500).json({ error: 'Failed to mark all notifications as read' });
+      res.status(500).json({ message: 'Failed to mark all notifications as read' });
     }
   });
 

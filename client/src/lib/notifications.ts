@@ -21,6 +21,24 @@ class NotificationService {
     });
     if (!response.ok) throw new Error('Failed to mark all notifications as read');
   }
+
+  async createNotification(notification: {
+    userId: string;
+    type: string;
+    title: string;
+    message: string;
+    data?: any;
+  }): Promise<Notification> {
+    const response = await fetch('/api/notifications', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(notification),
+    });
+    if (!response.ok) throw new Error('Failed to create notification');
+    return response.json();
+  }
 }
 
 export const notificationService = new NotificationService();

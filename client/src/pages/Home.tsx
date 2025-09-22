@@ -113,27 +113,7 @@ export default function Home() {
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-        {/* Hero Section */}
-        <div className="text-center py-8 sm:py-12 bg-gradient-to-br from-primary/10 to-accent/10 rounded-2xl sm:rounded-3xl border border-border mx-2 sm:mx-0">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4 px-4">
-            Launch Your Creator Coin
-          </h1>
-          <p className="text-base sm:text-lg lg:text-xl text-muted-foreground mb-6 sm:mb-8 max-w-3xl mx-auto px-4">
-            Join the future of creator economy. Launch your own token, build your community, and monetize your content like never before.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4">
-            <Link href="/create">
-              <Button size="lg" className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg">
-                Create Your Coin
-              </Button>
-            </Link>
-            <Link href="/explore">
-              <Button variant="outline" size="lg" className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg">
-                Explore Coins
-              </Button>
-            </Link>
-          </div>
-        </div>
+        
 
         {/* Stats Section */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mx-2 sm:mx-0">

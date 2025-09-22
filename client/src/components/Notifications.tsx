@@ -20,7 +20,11 @@ export default function Notifications({ userId }: NotificationsProps) {
 
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ['/api/notifications', userId],
-    queryFn: () => notificationService.getNotifications(userId),
+    queryFn: async () => {
+      const response = await fetch(`/api/notifications/${userId}`);
+      if (!response.ok) throw new Error('Failed to fetch notifications');
+      return response.json();
+    },
     enabled: !!userId,
   });
 

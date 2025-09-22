@@ -1,197 +1,137 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
-import { web3Service, type WalletState } from "@/lib/web3";
-import { Wallet, AlertCircle, CheckCircle, RefreshCw } from "lucide-react";
+import { useEffect } from "react";
+import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { useAccount, useBalance, useChainId } from 'wagmi';
+import { WalletState } from "@/lib/web3";
 
 interface WalletConnectionProps {
   onConnectionChange?: (wallet: WalletState) => void;
 }
 
 export default function WalletConnection({ onConnectionChange }: WalletConnectionProps) {
-  const [wallet, setWallet] = useState<WalletState>({
-    isConnected: false,
-    address: null,
-    chainId: null,
-    balance: null,
+  const { address, isConnected } = useAccount();
+  const { data: balance } = useBalance({
+    address,
   });
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [isSwitchingNetwork, setIsSwitchingNetwork] = useState(false);
-  const { toast } = useToast();
+  const chainId = useChainId();
 
   useEffect(() => {
-    checkWalletConnection();
-    
-    // Listen for account changes
-    if (window.ethereum) {
-      window.ethereum.on('accountsChanged', handleAccountsChanged);
-      window.ethereum.on('chainChanged', handleChainChanged);
-    }
-
-    return () => {
-      if (window.ethereum) {
-        window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
-        window.ethereum.removeListener('chainChanged', handleChainChanged);
-      }
+    const walletState: WalletState = {
+      isConnected,
+      address: address || null,
+      chainId: chainId || null,
+      balance: balance ? balance.formatted : null,
     };
-  }, []);
-
-  useEffect(() => {
-    onConnectionChange?.(wallet);
-  }, [wallet, onConnectionChange]);
-
-  const checkWalletConnection = async () => {
-    try {
-      const walletState = await web3Service.checkConnection();
-      setWallet(walletState);
-    } catch (error) {
-      console.error("Error checking wallet connection:", error);
-    }
-  };
-
-  const handleAccountsChanged = (accounts: string[]) => {
-    if (accounts.length === 0) {
-      setWallet({
-        isConnected: false,
-        address: null,
-        chainId: null,
-        balance: null,
-      });
-    } else {
-      checkWalletConnection();
-    }
-  };
-
-  const handleChainChanged = () => {
-    checkWalletConnection();
-  };
-
-  const connectWallet = async () => {
-    if (!window.ethereum) {
-      toast({
-        title: "Wallet Not Found",
-        description: "Please install MetaMask or another Web3 wallet.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsConnecting(true);
-    try {
-      const walletState = await web3Service.connectWallet();
-      setWallet(walletState);
-      toast({
-        title: "Wallet Connected",
-        description: `Connected to ${walletState.address?.slice(0, 6)}...${walletState.address?.slice(-4)}`,
-      });
-    } catch (error: any) {
-      console.error("Error connecting wallet:", error);
-      toast({
-        title: "Connection Failed",
-        description: error.message || "Failed to connect wallet",
-        variant: "destructive",
-      });
-    } finally {
-      setIsConnecting(false);
-    }
-  };
-
-  const switchToBaseSepolia = async () => {
-    setIsSwitchingNetwork(true);
-    try {
-      await web3Service.switchToBaseSepolia();
-      await checkWalletConnection();
-      toast({
-        title: "Network Switched",
-        description: "Successfully switched to Base Sepolia",
-      });
-    } catch (error: any) {
-      console.error("Error switching network:", error);
-      toast({
-        title: "Network Switch Failed",
-        description: error.message || "Failed to switch network",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSwitchingNetwork(false);
-    }
-  };
-
-  const isBaseSepolia = wallet.chainId === 84532; // Base Sepolia chain ID
-  const formatBalance = (balance: string | null) => {
-    if (!balance) return "0";
-    const num = parseFloat(balance);
-    return num.toFixed(4);
-  };
-
-  if (!wallet.isConnected) {
-    return (
-      <Button 
-        onClick={connectWallet} 
-        disabled={isConnecting}
-        className="wallet-connect-button"
-        data-testid="button-connect-wallet"
-      >
-        {isConnecting ? (
-          <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-        ) : (
-          <Wallet className="w-4 h-4 mr-2" />
-        )}
-        {isConnecting ? "Connecting..." : "Connect Wallet"}
-      </Button>
-    );
-  }
+    
+    onConnectionChange?.(walletState);
+  }, [isConnected, address, chainId, balance, onConnectionChange]);
 
   return (
-    <div className="flex items-center space-x-4">
-      {!isBaseSepolia && (
-        <Button
-          onClick={switchToBaseSepolia}
-          disabled={isSwitchingNetwork}
-          variant="outline"
-          size="sm"
-          className="text-destructive border-destructive hover:bg-destructive hover:text-destructive-foreground"
-          data-testid="button-switch-network"
-        >
-          {isSwitchingNetwork ? (
-            <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-          ) : (
-            <AlertCircle className="w-4 h-4 mr-2" />
-          )}
-          Switch to Base Sepolia
-        </Button>
-      )}
-      
-      <Card className="coin-card">
-        <CardContent className="p-4">
-          <div className="flex items-center space-x-3">
-            <div className="flex items-center space-x-2">
-              {isBaseSepolia ? (
-                <CheckCircle className="w-4 h-4 text-accent" />
-              ) : (
-                <AlertCircle className="w-4 h-4 text-destructive" />
-              )}
-              <div>
-                <div className="flex items-center space-x-2">
-                  <span className="font-medium text-sm" data-testid="text-wallet-address">
-                    {wallet.address?.slice(0, 6)}...{wallet.address?.slice(-4)}
-                  </span>
-                  {isBaseSepolia && (
-                    <Badge variant="secondary" className="text-xs">
-                      Base Sepolia
-                    </Badge>
-                  )}
+    <ConnectButton.Custom>
+      {({
+        account,
+        chain,
+        openAccountModal,
+        openChainModal,
+        openConnectModal,
+        authenticationStatus,
+        mounted,
+      }) => {
+        // Note: If your app doesn't use authentication, you
+        // can remove all 'authenticationStatus' checks
+        const ready = mounted && authenticationStatus !== 'loading';
+        const connected =
+          ready &&
+          account &&
+          chain &&
+          (!authenticationStatus ||
+            authenticationStatus === 'authenticated');
+
+        return (
+          <div
+            {...(!ready && {
+              'aria-hidden': true,
+              'style': {
+                opacity: 0,
+                pointerEvents: 'none',
+                userSelect: 'none',
+              },
+            })}
+          >
+            {(() => {
+              if (!connected) {
+                return (
+                  <button 
+                    onClick={openConnectModal} 
+                    type="button"
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
+                    data-testid="button-connect-wallet"
+                  >
+                    Connect Wallet
+                  </button>
+                );
+              }
+
+              if (chain.unsupported) {
+                return (
+                  <button 
+                    onClick={openChainModal} 
+                    type="button"
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground hover:bg-destructive/90 h-10 px-4 py-2"
+                    data-testid="button-wrong-network"
+                  >
+                    Wrong network
+                  </button>
+                );
+              }
+
+              return (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={openChainModal}
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
+                    type="button"
+                    data-testid="button-chain-selector"
+                  >
+                    {chain.hasIcon && (
+                      <div
+                        style={{
+                          background: chain.iconBackground,
+                          width: 20,
+                          height: 20,
+                          borderRadius: 999,
+                          overflow: 'hidden',
+                          marginRight: 8,
+                        }}
+                      >
+                        {chain.iconUrl && (
+                          <img
+                            alt={chain.name ?? 'Chain icon'}
+                            src={chain.iconUrl}
+                            style={{ width: 20, height: 20 }}
+                          />
+                        )}
+                      </div>
+                    )}
+                    {chain.name}
+                  </button>
+
+                  <button 
+                    onClick={openAccountModal} 
+                    type="button"
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
+                    data-testid="button-account-modal"
+                  >
+                    {account.displayName}
+                    {account.displayBalance
+                      ? ` (${account.displayBalance})`
+                      : ''}
+                  </button>
                 </div>
-                <div className="text-xs text-muted-foreground" data-testid="text-wallet-balance">
-                  {formatBalance(wallet.balance)} ETH
-                </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        );
+      }}
+    </ConnectButton.Custom>
   );
 }

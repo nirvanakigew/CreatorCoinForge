@@ -2,8 +2,8 @@
   "_format": "hh-sol-cache-2",
   "files": {
     "/home/runner/workspace/contracts/CreatorCoin.sol": {
-      "lastModificationDate": 1758540833477,
-      "contentHash": "5bbe154beb94e2a76bae990b23205a2c",
+      "lastModificationDate": 1758541471078,
+      "contentHash": "c966efed805ae6153c9a1abc17e610b8",
       "sourceName": "contracts/CreatorCoin.sol",
       "solcConfig": {
         "version": "0.8.22",

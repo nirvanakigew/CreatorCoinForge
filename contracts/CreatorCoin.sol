@@ -85,30 +85,32 @@ contract CreatorCoin is ERC20Upgradeable, UUPSUpgradeable, ERC2771ContextUpgrade
      * Fees are deducted from the transfer amount and accumulated as rewards
      */
     function _update(address from, address to, uint256 amount) internal override {
-        if (from != address(0) && to != address(0)) {
-            // This is a transfer (not mint/burn)
-            uint256 creatorFee = (amount * creatorFeeBps) / 10000;
-            uint256 protocolFee = (amount * protocolFeeBps) / 10000;
-            uint256 finalAmount = amount - creatorFee - protocolFee;
-
-            // Update balances for fees
-            if (creatorFee > 0) {
-                super._update(from, address(this), creatorFee);
-                unclaimedRewards[creator] += creatorFee;
-            }
-            if (protocolFee > 0) {
-                super._update(from, address(this), protocolFee);
-                protocolUnclaimed += protocolFee;
-            }
-
-            // Transfer remaining amount to recipient
-            super._update(from, to, finalAmount);
-            
-            emit FeePaid(from, creatorFee, protocolFee);
-        } else {
-            // This is a mint or burn, no fees
+        // Exempt transfers involving contract address from fees (for claims and internal operations)
+        if (from == address(this) || to == address(this) || from == address(0) || to == address(0)) {
+            // This is a mint, burn, or claim - no fees
             super._update(from, to, amount);
+            return;
         }
+
+        // This is a regular transfer between users - apply fees
+        uint256 creatorFee = (amount * creatorFeeBps) / 10000;
+        uint256 protocolFee = (amount * protocolFeeBps) / 10000;
+        uint256 finalAmount = amount - creatorFee - protocolFee;
+
+        // Update balances for fees
+        if (creatorFee > 0) {
+            super._update(from, address(this), creatorFee);
+            unclaimedRewards[creator] += creatorFee;
+        }
+        if (protocolFee > 0) {
+            super._update(from, address(this), protocolFee);
+            protocolUnclaimed += protocolFee;
+        }
+
+        // Transfer remaining amount to recipient
+        super._update(from, to, finalAmount);
+        
+        emit FeePaid(from, creatorFee, protocolFee);
     }
 
     /**

@@ -52,7 +52,7 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
      */
     function initialize(
         address _logic, 
-        address _forwarder, 
+        address /* _forwarder */, 
         address _protocolTreasury, 
         uint16 _feeBps
     ) public initializer {

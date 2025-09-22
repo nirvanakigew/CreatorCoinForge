@@ -247,25 +247,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Suggested Follows Sidebar */}
-        <div className="fixed right-6 top-20 w-80 bg-white rounded-lg border border-gray-100 p-6 hidden xl:block">
-          <h3 className="font-medium text-gray-900 mb-4">Suggested follows</h3>
-          <div className="space-y-3">
-            {coins.slice(0, 3).map((coin, i) => (
-              <div key={coin.id} className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center">
-                    <span className="text-white text-sm font-medium">
-                      {coin.name.charAt(0)}
-                    </span>
-                  </div>
-                  <span className="font-medium text-gray-900">{coin.name}</span>
-                </div>
-                <FollowButton userId={coin.creatorAddress} />
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </Layout>
   );

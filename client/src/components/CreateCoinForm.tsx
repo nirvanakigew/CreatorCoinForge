@@ -83,6 +83,9 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
         initialSupply: data.initialSupply,
       });
 
+      // Get wallet address for creator
+      const { address: creatorAddress } = await import('@wagmi/core').then(m => m.getAccount());
+      
       // Store coin data in our backend
       await apiRequest("POST", "/api/coins", {
         contractAddress: coinAddress,
@@ -90,7 +93,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
         symbol: data.symbol,
         description: data.description,
         mediaURI: finalMediaURI,
-        creatorAddress: "0x0000000000000000000000000000000000000000", // Will be set by wallet
+        creatorAddress: creatorAddress || "0x0000000000000000000000000000000000000000",
         creatorFeeBps: data.creatorFeeBps,
         initialSupply: data.initialSupply,
       });

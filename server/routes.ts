@@ -5,7 +5,7 @@ import { insertUserSchema, insertCreatorCoinSchema, insertTransactionSchema } fr
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  
+
   // User routes
   app.get("/api/users/:address", async (req, res) => {
     try {
@@ -23,11 +23,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userData = insertUserSchema.parse(req.body);
       const existingUser = await storage.getUser(userData.address);
-      
+
       if (existingUser) {
         return res.json(existingUser);
       }
-      
+
       const user = await storage.createUser(userData);
       res.status(201).json(user);
     } catch (error) {
@@ -39,11 +39,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Creator Coin routes
-  app.get("/api/coins", async (req, res) => {
+  // Get all coins
+  app.get("/api/coins", async (c) => {
     try {
+      console.log("Fetching all coins from storage...");
       const coins = await storage.getAllCreatorCoins();
+      console.log(`Found ${coins.length} coins in storage:`, coins.map(c => ({ address: c.contractAddress, name: c.name })));
       res.json(coins);
     } catch (error) {
+      console.error("Error fetching coins:", error);
       res.status(500).json({ message: "Failed to get coins" });
     }
   });
@@ -81,15 +85,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/coins", async (req, res) => {
+  // Create a new coin
+  app.post("/api/coins", async (c) => {
     try {
       const coinData = insertCreatorCoinSchema.parse(req.body);
+      console.log("Storing new coin:", { address: coinData.contractAddress, name: coinData.name });
       const coin = await storage.createCreatorCoin(coinData);
+      console.log("Coin stored successfully:", coin.id);
       res.status(201).json(coin);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error("Error storing coin:", error);
         return res.status(400).json({ message: "Invalid coin data", errors: error.errors });
       }
+      console.error("Error storing coin:", error);
       res.status(500).json({ message: "Failed to create coin" });
     }
   });
@@ -178,7 +187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { filename, contentType } = req.body;
       const mockIPFSHash = `Qm${Math.random().toString(36).substring(2, 15)}`;
       const uri = `ipfs://${mockIPFSHash}`;
-      
+
       res.json({ 
         uri, 
         gateway: `https://ipfs.io/ipfs/${mockIPFSHash}`,

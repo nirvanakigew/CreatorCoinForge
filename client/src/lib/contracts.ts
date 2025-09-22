@@ -69,15 +69,18 @@ export interface CoinInfo {
 export class ContractService {
   private async getFactoryContract(): Promise<Contract> {
     try {
-      const signer = web3Service.getSigner();
+      let signer = web3Service.getSigner();
+      if (!signer) {
+        console.log("Signer not available, initializing...");
+        await web3Service.initializeSigner();
+        signer = web3Service.getSigner();
+      }
       const factoryAddress = CONTRACT_ADDRESSES.BASE_SEPOLIA.FACTORY;
+      console.log("Creating factory contract with address:", factoryAddress);
       return new Contract(factoryAddress, CREATOR_COIN_FACTORY_ABI, signer);
     } catch (error) {
-      // If signer not initialized, try to initialize it
-      await web3Service.initializeSigner();
-      const signer = web3Service.getSigner();
-      const factoryAddress = CONTRACT_ADDRESSES.BASE_SEPOLIA.FACTORY;
-      return new Contract(factoryAddress, CREATOR_COIN_FACTORY_ABI, signer);
+      console.error("Error creating factory contract:", error);
+      throw new Error(`Failed to initialize factory contract: ${error}`);
     }
   }
 

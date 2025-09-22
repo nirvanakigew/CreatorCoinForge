@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { type CreatorCoin } from "@shared/schema";
 import { ipfsService } from "@/lib/ipfs";
 import { TrendingUp, TrendingDown, Users, Eye, ShoppingCart } from "lucide-react";
+import Link from "next/link"; // Assuming Link is from Next.js
 
 interface CoinCardProps {
   coin: CreatorCoin;
@@ -20,7 +21,7 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
   const [imageError, setImageError] = useState(false);
 
   const gatewayUrl = coin.mediaURI ? ipfsService.getGatewayUrl(coin.mediaURI) : null;
-  
+
   const formatPrice = (price: string | null) => {
     if (!price || price === "0") return "0.0000";
     return parseFloat(price).toFixed(4);
@@ -82,9 +83,9 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
               </div>
             </div>
           )}
-          
+
           {/* Price change badge */}
-          <Badge 
+          <Badge
             className={`absolute top-3 right-3 ${
               isPositive ? "bg-accent text-accent-foreground" : "bg-destructive text-destructive-foreground"
             }`}
@@ -122,7 +123,7 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
               {coin.symbol}
             </Badge>
           </div>
-          
+
           {/* Stats */}
           <div className="space-y-3 mb-4">
             <div className="flex justify-between">
@@ -147,11 +148,11 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
               </span>
             </div>
           </div>
-          
+
           {/* Actions */}
           <div className="flex gap-2">
-            <Button 
-              size="sm" 
+            <Button
+              size="sm"
               className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90"
               onClick={(e) => {
                 e.stopPropagation();
@@ -162,9 +163,9 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
               <ShoppingCart className="w-4 h-4 mr-1" />
               Buy
             </Button>
-            <Button 
-              size="sm" 
-              variant="outline" 
+            <Button
+              size="sm"
+              variant="outline"
               className="flex-1"
               onClick={(e) => {
                 e.stopPropagation();

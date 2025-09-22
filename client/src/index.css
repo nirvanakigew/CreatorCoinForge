@@ -130,9 +130,14 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
+.dark .glassmorphism {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 .gradient-border {
   border: 1px solid transparent;
-  background: linear-gradient(white, white) padding-box,
+  background: linear-gradient(var(--background), var(--background)) padding-box,
               linear-gradient(45deg, var(--primary), var(--accent)) border-box;
 }
 
@@ -144,7 +149,7 @@
 }
 
 .wallet-connect-button {
-  @apply bg-primary text-primary-foreground hover:bg-primary transition-colors duration-200;
+  @apply bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-200;
 }
 
 .coin-card {
@@ -153,4 +158,18 @@
 
 .trading-panel {
   @apply bg-card border border-border rounded-xl p-6;
+}
+
+/* Dark mode specific styles */
+.dark {
+  color-scheme: dark;
+}
+
+.dark .coin-card:hover {
+  @apply shadow-2xl shadow-primary/5;
+}
+
+/* Smooth transitions for theme switching */
+* {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }

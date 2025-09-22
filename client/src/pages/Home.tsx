@@ -100,31 +100,60 @@ export default function Home() {
     coin.creatorAddress.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Placeholder for stats, as the original code doesn't include this.
+  // In a real scenario, this would be fetched or defined based on actual data.
+  const stats = [
+    { label: "Total Coins", value: "1.5K" },
+    { label: "Active Creators", value: "300+" },
+    { label: "Market Cap", value: "$50M" },
+    { label: "24h Volume", value: "$2M" },
+  ];
+
+
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto">
-        {/* Feed Content */}
-        <div className="space-y-6 p-6">
-          {/* Search and Refresh */}
-          <div className="flex items-center gap-4">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Search creator coins..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+        {/* Hero Section */}
+        <div className="text-center py-12 bg-gradient-to-br from-primary/10 to-accent/10 rounded-3xl border border-border">
+          <h1 className="text-5xl font-bold text-foreground mb-4">
+            Launch Your Creator Coin
+          </h1>
+          <p className="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto">
+            Join the future of creator economy. Launch your own token, build your community, and monetize your content like never before.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link href="/create">
+              <Button size="lg" className="px-8 py-4 text-lg">
+                Create Your Coin
+              </Button>
+            </Link>
+            <Link href="/explore">
+              <Button variant="outline" size="lg" className="px-8 py-4 text-lg">
+                Explore Coins
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* Stats Section */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+          {stats.map((stat, index) => (
+            <div key={index} className="text-center p-6 bg-card rounded-xl border border-border hover:shadow-lg transition-shadow">
+              <div className="text-3xl font-bold text-primary mb-2">{stat.value}</div>
+              <div className="text-muted-foreground font-medium">{stat.label}</div>
             </div>
-            <Button 
-              onClick={() => fetchCoins(true)}
-              variant="outline"
-              size="sm"
-              disabled={loading || refreshing}
-            >
-              <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-              {refreshing ? 'Syncing...' : 'Refresh'}
-            </Button>
+          ))}
+        </div>
+
+        {/* Trending Coins */}
+        <div>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-foreground">Trending Coins</h2>
+            <Link href="/explore">
+              <Button variant="outline">
+                View All
+              </Button>
+            </Link>
           </div>
 
           {/* Coins Grid */}
@@ -157,7 +186,7 @@ export default function Home() {
                   <div>
                     <h3 className="text-lg font-medium">No creator coins found</h3>
                     <p className="text-muted-foreground mt-1">
-                      {searchTerm ? 
+                      {searchTerm ?
                         "Try adjusting your search terms or create the first creator coin!" :
                         "Be the first to create a creator coin on this platform!"
                       }
@@ -174,8 +203,8 @@ export default function Home() {
                   <CardHeader>
                     <div className="flex items-center space-x-4">
                       {coin.imageUrl && coin.imageUrl !== 'ipfs://placeholder' ? (
-                        <img 
-                          src={coin.imageUrl} 
+                        <img
+                          src={coin.imageUrl}
                           alt={coin.name}
                           className="w-12 h-12 rounded-full object-cover"
                           onError={(e) => {
@@ -251,4 +280,3 @@ export default function Home() {
     </Layout>
   );
 }
-

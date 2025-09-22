@@ -40,8 +40,8 @@ export default function Explore() {
                   {/* Image */}
                   <div className="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 relative overflow-hidden">
                     {coin.mediaURI ? (
-                      <img 
-                        src={coin.mediaURI.replace('ipfs://', 'https://ipfs.io/ipfs/')} 
+                      <img
+                        src={coin.mediaURI.replace('ipfs://', 'https://ipfs.io/ipfs/')}
                         alt={coin.name}
                         className="w-full h-full object-cover"
                       />

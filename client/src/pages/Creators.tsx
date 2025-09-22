@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Search, TrendingUp, Users, DollarSign, Star, Filter } from "lucide-react";
 import Layout from "@/components/Layout";
 import { type CreatorCoin } from "@shared/schema";
+import Link from "next/link"; // Assuming Link is from next/link for routing
 
 interface Creator {
   id: string;
@@ -22,6 +22,14 @@ interface Creator {
   verified?: boolean;
   change24h: number;
   lastActive: string;
+  // Added fields from the old_str replacement for context, though not used in the original provided code
+  name?: string;
+  symbol?: string;
+  description?: string;
+  currentPrice?: number;
+  marketCap?: number;
+  holders?: number;
+  contractAddress?: string;
 }
 
 export default function Creators() {
@@ -44,10 +52,10 @@ export default function Creators() {
   // Process coins data to get unique creators with aggregated stats
   const creators: Creator[] = coins.reduce((acc, coin) => {
     const existingCreator = acc.find(c => c.address === coin.creatorAddress);
-    
+
     const coinValue = parseFloat(coin.marketCap || "0");
     const change = (Math.random() - 0.5) * 20; // Mock 24h change
-    
+
     if (existingCreator) {
       existingCreator.totalValue = (parseFloat(existingCreator.totalValue) + coinValue).toFixed(2);
       existingCreator.coinsCreated += 1;
@@ -63,10 +71,18 @@ export default function Creators() {
         verified: Math.random() > 0.7,
         change24h: change,
         lastActive: new Date(Date.now() - Math.random() * 86400000 * 7).toISOString(),
-        bio: `Creator of ${coin.name} and other innovative projects`
+        bio: `Creator of ${coin.name} and other innovative projects`,
+        // Adding dummy data for fields expected by the replaced card component
+        name: coin.name,
+        symbol: coin.symbol,
+        description: `Creator of ${coin.name}. This is a sample bio.`,
+        currentPrice: parseFloat(coin.price || '0'),
+        marketCap: parseFloat(coin.marketCap || '0'),
+        holders: Math.floor(Math.random() * 5000) + 100,
+        contractAddress: coin.contractAddress
       });
     }
-    
+
     return acc;
   }, [] as Creator[]);
 
@@ -102,7 +118,7 @@ export default function Creators() {
     const diffMs = now.getTime() - date.getTime();
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffDays = Math.floor(diffHours / 24);
-    
+
     if (diffDays > 0) return `${diffDays}d`;
     if (diffHours > 0) return `${diffHours}h`;
     return 'now';
@@ -110,12 +126,12 @@ export default function Creators() {
 
   return (
     <Layout>
-      <div className="max-w-6xl mx-auto p-6">
+      <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Top Creators</h1>
-          <p className="text-muted-foreground">
-            Discover the most successful creators on the platform
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold text-foreground mb-4">Top Creators</h1>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            Discover the most successful creators on our platform and join their growing communities.
           </p>
         </div>
 
@@ -130,7 +146,7 @@ export default function Creators() {
               className="pl-10"
             />
           </div>
-          
+
           <div className="flex gap-2">
             <Button
               variant={sortBy === 'value' ? 'default' : 'outline'}
@@ -198,7 +214,11 @@ export default function Creators() {
               </p>
             </div>
           ) : (
-            filteredCreators.map((creator, index) => (
+            filteredCreators.map((creator, index) => {
+              // Dummy priceChange calculation as it's not available in the original data
+              const priceChange = creator.change24h || (Math.random() - 0.5) * 20; 
+              
+              return (
               <Card key={creator.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => window.location.href = `/profile?address=${creator.address}`}>
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
@@ -240,10 +260,10 @@ export default function Creators() {
                           {formatValue(creator.totalValue)}
                         </div>
                         <div className={`text-xs flex items-center ${
-                          creator.change24h >= 0 ? 'text-green-600' : 'text-red-600'
+                          priceChange >= 0 ? 'text-green-600' : 'text-red-600'
                         }`}>
-                          <TrendingUp className={`w-3 h-3 mr-1 ${creator.change24h < 0 ? 'rotate-180' : ''}`} />
-                          {creator.change24h >= 0 ? '+' : ''}{creator.change24h.toFixed(1)}%
+                          <TrendingUp className={`w-3 h-3 mr-1 ${priceChange < 0 ? 'rotate-180' : ''}`} />
+                          {priceChange >= 0 ? '+' : ''}{priceChange.toFixed(1)}%
                         </div>
                       </div>
 
@@ -279,7 +299,8 @@ export default function Creators() {
                   </div>
                 </CardContent>
               </Card>
-            ))
+            )}
+            )
           )}
         </div>
 

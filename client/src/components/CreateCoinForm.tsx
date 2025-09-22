@@ -92,7 +92,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       // Get wallet address for creator
       const { config } = await import('@/lib/wagmi');
       const { address: creatorAddress } = await import('@wagmi/core').then(m => m.getAccount(config));
-      
+
       // Store coin data in our backend
       await apiRequest("POST", "/api/coins", {
         contractAddress: coinAddress,
@@ -178,7 +178,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
     try {
       const { getAccount, getBalance } = await import('@wagmi/core');
       const { config } = await import('@/lib/wagmi');
-      
+
       const account = getAccount(config);
       if (!account.address) {
         console.log('No wallet connected for balance check');
@@ -189,14 +189,14 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
       const balance = await getBalance(config, { address: account.address });
       const balanceInEth = parseFloat(balance.formatted);
       const estimatedCostInEth = parseFloat(gasEstimate || estimatedGas);
-      
+
       console.log('Balance check:', { 
         balanceInEth, 
         estimatedCostInEth, 
         hasEnough: balanceInEth >= estimatedCostInEth,
         walletAddress: account.address
       });
-      
+
       setHasInsufficientBalance(balanceInEth < estimatedCostInEth);
     } catch (error) {
       console.error('Balance check error:', error);

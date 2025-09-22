@@ -24,7 +24,7 @@ export default function Create() {
     chainId: null,
     balance: null,
   });
-  
+
   const [formData, setFormData] = useState({
     name: '',
     symbol: '',
@@ -86,7 +86,7 @@ export default function Create() {
     }
 
     setIsLoading(true);
-    
+
     try {
       toast({
         title: "Creating Token...",
@@ -124,11 +124,23 @@ export default function Create() {
         setLocation(`/coin/${coinAddress}`);
       }, 2000);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating token:', error);
+
+      let errorMessage = "An unexpected error occurred";
+      if (error.message) {
+        if (error.message.includes("insufficient funds")) {
+          errorMessage = "Insufficient ETH balance for gas fees";
+        } else if (error.message.includes("user rejected")) {
+          errorMessage = "Transaction was rejected";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+
       toast({
         title: "Creation Failed",
-        description: error instanceof Error ? error.message : "Failed to create token. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -137,8 +149,6 @@ export default function Create() {
   };
 
   const statusInfo = getStatusInfo();
-
-  // Remove the invalid IIFE - balance checking is handled in the component state
 
   return (
     <Layout>

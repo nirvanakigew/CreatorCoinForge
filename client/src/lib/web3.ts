@@ -10,6 +10,7 @@ export interface WalletState {
 export class Web3Service {
   private provider: ethers.BrowserProvider | null = null;
   private signer: ethers.JsonRpcSigner | null = null;
+  private userAddress: string | null = null; // Added to store user address
 
   constructor() {
     this.checkConnection();
@@ -28,7 +29,7 @@ export class Web3Service {
     try {
       this.provider = new ethers.BrowserProvider(window.ethereum);
       const accounts = await this.provider.listAccounts();
-      
+
       if (accounts.length === 0) {
         return {
           isConnected: false,
@@ -41,6 +42,7 @@ export class Web3Service {
       this.signer = await this.provider.getSigner();
       const network = await this.provider.getNetwork();
       const balance = await this.provider.getBalance(accounts[0].address);
+      this.userAddress = accounts[0].address; // Store user address
 
       return {
         isConnected: true,
@@ -68,10 +70,11 @@ export class Web3Service {
       this.provider = new ethers.BrowserProvider(window.ethereum);
       await this.provider.send("eth_requestAccounts", []);
       this.signer = await this.provider.getSigner();
-      
+
       const address = await this.signer.getAddress();
       const network = await this.provider.getNetwork();
       const balance = await this.provider.getBalance(address);
+      this.userAddress = address; // Store user address
 
       return {
         isConnected: true,
@@ -121,12 +124,33 @@ export class Web3Service {
   }
 
   async initializeSigner(): Promise<void> {
-    if (!window.ethereum) {
-      throw new Error("No wallet provider found");
+    try {
+      if (!window.ethereum) {
+        throw new Error("No Web3 provider found. Please install MetaMask.");
+      }
+
+      const provider = new ethers.BrowserProvider(window.ethereum);
+
+      // Request account access
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+      const signer = await provider.getSigner();
+      const address = await signer.getAddress();
+
+      // Check network
+      const network = await provider.getNetwork();
+      console.log("Connected to network:", network.name, network.chainId);
+
+      this.provider = provider;
+      this.signer = signer;
+      this.userAddress = address;
+
+      console.log("Web3 initialized with address:", address);
+      console.log("Network:", network.name, "Chain ID:", network.chainId);
+    } catch (error) {
+      console.error("Failed to initialize Web3:", error);
+      throw error;
     }
-    
-    this.provider = new ethers.BrowserProvider(window.ethereum);
-    this.signer = await this.provider.getSigner();
   }
 
   getSigner(): ethers.JsonRpcSigner {
@@ -141,6 +165,11 @@ export class Web3Service {
       throw new Error("Provider not initialized");
     }
     return this.provider;
+  }
+
+  // Add a getter for the user's address
+  getUserAddress(): string | null {
+    return this.userAddress;
   }
 
   formatEther(value: string | bigint): string {

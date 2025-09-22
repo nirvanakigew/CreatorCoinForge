@@ -110,6 +110,10 @@ export class ContractService {
       const factory = await this.getFactoryContract();
       const initialSupplyWei = ethers.parseEther(params.initialSupply);
 
+      // Get coins before deployment to compare after
+      const coinsBefore = await factory.getAllCoins();
+      console.log("Coins before deployment:", coinsBefore.length);
+
       const tx = await factory.createCreatorCoin(
         params.name,
         params.symbol,
@@ -118,9 +122,11 @@ export class ContractService {
         initialSupplyWei
       );
 
+      console.log("Transaction submitted:", tx.hash);
       const receipt = await tx.wait();
+      console.log("Transaction confirmed in block:", receipt.blockNumber);
 
-      // Parse all logs to find the CreatorCoinDeployed event
+      // Method 1: Try to parse events from receipt
       for (const log of receipt.logs) {
         try {
           const parsedLog = factory.interface.parseLog({
@@ -129,7 +135,7 @@ export class ContractService {
           });
 
           if (parsedLog && parsedLog.name === "CreatorCoinDeployed") {
-            console.log("Found CreatorCoinDeployed event:", parsedLog);
+            console.log("Found CreatorCoinDeployed event:", parsedLog.args);
             return parsedLog.args.coin;
           }
         } catch (e) {
@@ -138,14 +144,24 @@ export class ContractService {
         }
       }
 
-      // Fallback: try to get the coin address from contract call
-      console.log("Event parsing failed, trying getAllCoins approach...");
-      const allCoinsBefore = await factory.getAllCoins();
+      // Method 2: Compare coins before and after
+      console.log("Event parsing failed, comparing coin arrays...");
+      const coinsAfter = await factory.getAllCoins();
+      console.log("Coins after deployment:", coinsAfter.length);
 
-      // The newest coin should be the last one in the array
-      if (allCoinsBefore.length > 0) {
-        const lastCoin = allCoinsBefore[allCoinsBefore.length - 1];
-        console.log("Using last deployed coin:", lastCoin);
+      if (coinsAfter.length > coinsBefore.length) {
+        // Find the new coin by comparing arrays
+        const newCoins = coinsAfter.filter(coin => !coinsBefore.includes(coin));
+        if (newCoins.length > 0) {
+          console.log("Found new coin:", newCoins[0]);
+          return newCoins[0];
+        }
+      }
+
+      // Method 3: Use the last coin in the array
+      if (coinsAfter.length > 0) {
+        const lastCoin = coinsAfter[coinsAfter.length - 1];
+        console.log("Using last coin from array:", lastCoin);
         return lastCoin;
       }
 

@@ -166,7 +166,8 @@
 }
 
 .dark .coin-card:hover {
-  @apply shadow-2xl shadow-primary/5;
+  @apply shadow-2xl;
+  box-shadow: 0 25px 50px -12px rgba(138, 43, 226, 0.05);
 }
 
 /* Smooth transitions for theme switching */

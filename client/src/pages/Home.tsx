@@ -7,7 +7,7 @@ import Layout from "@/components/Layout";
 import CoinCard from "@/components/CoinCard";
 import { type CreatorCoin } from "@shared/schema";
 import { type WalletState } from "@/lib/web3";
-import { MoreHorizontal, MessageCircle, Share, Heart, Home } from "lucide-react";
+import { MoreHorizontal, MessageCircle, Share, Heart, Home as HomeIcon } from "lucide-react";
 
 export default function Home() {
   const [wallet, setWallet] = useState<WalletState>({
@@ -127,7 +127,7 @@ export default function Home() {
           ) : (
             <div className="text-center py-12">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Home className="w-8 h-8 text-gray-400" />
+                <HomeIcon className="w-8 h-8 text-gray-400" />
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">Welcome to CreatorCoin</h3>
               <p className="text-gray-500 mb-6">Start by exploring creator coins or create your own!</p>

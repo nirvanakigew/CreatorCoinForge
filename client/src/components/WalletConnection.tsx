@@ -10,7 +10,7 @@ interface WalletConnectionProps {
 }
 
 export default function WalletConnection({ onConnectionChange }: WalletConnectionProps) {
-  const { address, isConnected, chain } = useAccount();
+  const { address, isConnected } = useAccount();
   const { data: balance } = useBalance({
     address,
   });
@@ -27,7 +27,7 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
     onConnectionChange?.(walletState);
   }, [isConnected, address, chainId, balance, onConnectionChange]);
 
-  const isCorrectNetwork = chain?.id === 84532; // Base Sepolia
+  const isCorrectNetwork = chainId === 84532; // Base Sepolia
 
   return (
     <ConnectButton.Custom>

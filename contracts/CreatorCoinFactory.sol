@@ -46,7 +46,6 @@ contract CreatorCoinFactory is UUPSUpgradeable, OwnableUpgradeable, MulticallUpg
     /**
      * @dev Initialize the factory with logic contract and configuration
      * @param _logic Address of the CreatorCoin logic implementation
-     * @param _forwarder Trusted forwarder for gasless transactions
      * @param _protocolTreasury Protocol treasury address
      * @param _feeBps Protocol fee in basis points
      */

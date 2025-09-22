@@ -16,7 +16,7 @@ async function migrateDatabase() {
   try {
     await migrate(db, { migrationsFolder: "./migrations" });
     console.log("Database migrations completed successfully");
-  } catch (error) {
+  } catch (error: any) {
     console.log("Migration not needed or failed:", error.message);
     // Continue without failing the application
   }

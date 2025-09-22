@@ -151,7 +151,7 @@ export class ContractService {
 
       if (coinsAfter.length > coinsBefore.length) {
         // Find the new coin by comparing arrays
-        const newCoins = coinsAfter.filter(coin => !coinsBefore.includes(coin));
+        const newCoins = coinsAfter.filter((coin: string) => !coinsBefore.includes(coin));
         if (newCoins.length > 0) {
           console.log("Found new coin:", newCoins[0]);
           return newCoins[0];

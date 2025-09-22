@@ -85,7 +85,7 @@ export const comments = pgTable("comments", {
   content: text("content").notNull(),
   userId: varchar("user_id").notNull().references(() => users.id),
   coinId: varchar("coin_id").references(() => creatorCoins.id),
-  parentId: varchar("parent_id").references(() => comments.id), // for nested comments
+  parentId: varchar("parent_id"), // for nested comments
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

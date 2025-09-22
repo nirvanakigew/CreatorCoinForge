@@ -138,6 +138,27 @@ export default function Create() {
 
   const statusInfo = getStatusInfo();
 
+  // Add balance check function
+  const checkBalance = async () => {
+    try {
+      const { getBalance } = await import('@wagmi/core');
+      const { address } = await import('@wagmi/core').then(m => m.getAccount());
+      
+      if (!address) return false;
+      
+      const balance = await getBalance({ address });
+      const balanceInEth = parseFloat(balance.formatted);
+      const estimatedCostInEth = parseFloat(estimatedGas);
+      
+      console.log('Balance check:', { balanceInEth, estimatedCostInEth });
+      
+      return balanceInEth >= estimatedCostInEth;
+    } catch (error) {
+      console.error('Balance check error:', error);
+      return true; // Don't block on error
+    }
+  };();
+
   return (
     <Layout>
       <div className="max-w-2xl mx-auto p-6 mt-8">

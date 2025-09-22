@@ -66,6 +66,15 @@ export interface CoinInfo {
   unclaimedRewards: string;
 }
 
+// Define interface for gas estimation parameters
+export interface GasEstimateParams {
+  name: string;
+  symbol: string;
+  mediaURI: string;
+  creatorFeeBps: number;
+  initialSupply: string;
+}
+
 export class ContractService {
   private async getFactoryContract(): Promise<Contract> {
     try {
@@ -100,7 +109,7 @@ export class ContractService {
     try {
       const factory = await this.getFactoryContract();
       const initialSupplyWei = ethers.parseEther(params.initialSupply);
-      
+
       const tx = await factory.createCreatorCoin(
         params.name,
         params.symbol,
@@ -110,7 +119,7 @@ export class ContractService {
       );
 
       const receipt = await tx.wait();
-      
+
       // Parse all logs to find the CreatorCoinDeployed event
       for (const log of receipt.logs) {
         try {
@@ -118,7 +127,7 @@ export class ContractService {
             topics: log.topics,
             data: log.data
           });
-          
+
           if (parsedLog && parsedLog.name === "CreatorCoinDeployed") {
             console.log("Found CreatorCoinDeployed event:", parsedLog);
             return parsedLog.args.coin;
@@ -132,7 +141,7 @@ export class ContractService {
       // Fallback: try to get the coin address from contract call
       console.log("Event parsing failed, trying getAllCoins approach...");
       const allCoinsBefore = await factory.getAllCoins();
-      
+
       // The newest coin should be the last one in the array
       if (allCoinsBefore.length > 0) {
         const lastCoin = allCoinsBefore[allCoinsBefore.length - 1];
@@ -140,12 +149,42 @@ export class ContractService {
         return lastCoin;
       }
 
-      throw new Error("Failed to get deployed coin address from event or registry");
+      throw new Error("Failed to get deployed coin address from transaction");
     } catch (error) {
       console.error("Error creating creator coin:", error);
       throw error;
     }
-  }
+  },
+
+  async estimateGasForCoinCreation(params: GasEstimateParams): Promise<string> {
+    try {
+      const factory = await this.getFactoryContract();
+      const initialSupplyWei = ethers.parseEther(params.initialSupply);
+
+      const gasLimit = await factory.createCreatorCoin.estimateGas(
+        params.name,
+        params.symbol,
+        params.mediaURI,
+        params.creatorFeeBps,
+        initialSupplyWei
+      );
+
+      // Get current gas price
+      const provider = await web3Service.getProvider();
+      const gasPrice = await provider.getFeeData();
+
+      // Calculate total cost (gas limit * gas price)
+      const totalCostWei = gasLimit * (gasPrice.gasPrice || ethers.parseUnits("20", "gwei"));
+
+      // Add 20% buffer for safety
+      const totalCostWithBuffer = totalCostWei * 120n / 100n;
+
+      return ethers.formatEther(totalCostWithBuffer);
+    } catch (error) {
+      console.error("Error estimating gas:", error);
+      return "0.01"; // Fallback estimate
+    }
+  },
 
   async getAllCoins(): Promise<string[]> {
     try {
@@ -160,7 +199,7 @@ export class ContractService {
   async getCoinInfo(address: string, userAddress?: string): Promise<CoinInfo> {
     try {
       const coin = await this.getCoinContract(address);
-      
+
       const [name, symbol, mediaURI, creator, creatorFeeBps, protocolFeeBps, totalSupply] = await Promise.all([
         coin.name(),
         coin.symbol(),
@@ -233,30 +272,6 @@ export class ContractService {
     } catch (error) {
       console.error("Error updating media URI:", error);
       throw error;
-    }
-  }
-
-  async estimateGasForCoinCreation(params: CreateCoinParams): Promise<string> {
-    try {
-      const factory = this.getFactoryContract();
-      const initialSupplyWei = ethers.parseEther(params.initialSupply);
-      
-      const gasEstimate = await factory.createCreatorCoin.estimateGas(
-        params.name,
-        params.symbol,
-        params.mediaURI,
-        params.creatorFeeBps,
-        initialSupplyWei
-      );
-
-      const provider = web3Service.getProvider();
-      const gasPrice = await provider.getFeeData();
-      const estimatedCost = gasEstimate * (gasPrice.gasPrice || BigInt(0));
-      
-      return ethers.formatEther(estimatedCost);
-    } catch (error) {
-      console.error("Error estimating gas:", error);
-      return "0.01"; // Fallback estimate
     }
   }
 }

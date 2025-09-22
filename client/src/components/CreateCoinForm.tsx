@@ -39,6 +39,7 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [mediaURI, setMediaURI] = useState("");
   const [estimatedGas, setEstimatedGas] = useState("0.01");
+  const [hasInsufficientBalance, setHasInsufficientBalance] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -161,8 +162,37 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
         initialSupply: formData.initialSupply,
       });
       setEstimatedGas(estimate);
+      await checkUserBalance(estimate);
     } catch (error) {
       console.error("Error estimating gas:", error);
+    }
+  };
+
+  const checkUserBalance = async (gasEstimate?: string) => {
+    try {
+      const { getAccount, getBalance } = await import('@wagmi/core');
+      const { config } = await import('@/lib/wagmi');
+      
+      const account = getAccount(config);
+      if (!account.address) {
+        setHasInsufficientBalance(false);
+        return;
+      }
+
+      const balance = await getBalance(config, { address: account.address });
+      const balanceInEth = parseFloat(balance.formatted);
+      const estimatedCostInEth = parseFloat(gasEstimate || estimatedGas);
+      
+      console.log('Balance check:', { 
+        balanceInEth, 
+        estimatedCostInEth, 
+        hasEnough: balanceInEth >= estimatedCostInEth 
+      });
+      
+      setHasInsufficientBalance(balanceInEth < estimatedCostInEth);
+    } catch (error) {
+      console.error('Balance check error:', error);
+      setHasInsufficientBalance(false); // Don't block on error
     }
   };
 
@@ -427,16 +457,31 @@ export default function CreateCoinForm({ onSuccess }: CreateCoinFormProps) {
             </CardContent>
           </Card>
 
+          {hasInsufficientBalance && (
+            <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+              <p className="text-sm text-destructive font-medium">
+                Insufficient ETH balance
+              </p>
+              <p className="text-xs text-destructive/80 mt-1">
+                You need approximately {estimatedGas} ETH to deploy this token
+              </p>
+            </div>
+          )}
+
           <Button 
             type="submit" 
             className="w-full" 
-            disabled={createCoinMutation.isPending || isUploading}
+            disabled={createCoinMutation.isPending || isUploading || hasInsufficientBalance}
             data-testid="button-deploy-coin"
           >
             {createCoinMutation.isPending || isUploading ? (
               <>
                 <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
                 {isUploading ? "Uploading..." : "Deploying..."}
+              </>
+            ) : hasInsufficientBalance ? (
+              <>
+                Insufficient ETH balance
               </>
             ) : (
               <>

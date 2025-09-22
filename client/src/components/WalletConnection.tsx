@@ -1,5 +1,7 @@
-import { useEffect } from "react";
+import React, { useState } from 'react';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { Button } from './ui/button';
+import { Wallet } from 'lucide-react';
 import { useAccount, useBalance, useChainId } from 'wagmi';
 import { WalletState } from "@/lib/web3";
 
@@ -21,7 +23,7 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
       chainId: chainId || null,
       balance: balance ? balance.formatted : null,
     };
-    
+
     onConnectionChange?.(walletState);
   }, [isConnected, address, chainId, balance, onConnectionChange]);
 

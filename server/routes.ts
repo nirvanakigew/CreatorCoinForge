@@ -3,6 +3,9 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertUserSchema, insertCreatorCoinSchema, insertTransactionSchema } from "@shared/schema";
 import { z } from "zod";
+import { eq, desc, and, or, like, sql } from "drizzle-orm";
+import { creatorCoins, notifications, follows, comments, shares, friendRequests, rewards, type CreatorCoin, type Notification, type Follow, type Comment, type Share, type FriendRequest, type Reward } from "@shared/schema";
+import { db } from "./db"; // Assuming db is imported from somewhere
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
@@ -40,15 +43,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Creator Coin routes
   // Get all coins
-  app.get("/api/coins", async (c) => {
+  app.get("/api/coins", async (req, res) => {
     try {
-      console.log("Fetching all coins from storage...");
-      const coins = await storage.getAllCreatorCoins();
-      console.log(`Found ${coins.length} coins in storage:`, coins.map(c => ({ address: c.contractAddress, name: c.name })));
+      const coins = await db.select().from(creatorCoins).orderBy(sql`${creatorCoins.createdAt} DESC`);
+      console.log("Fetched coins:", coins.length);
       res.json(coins);
     } catch (error) {
       console.error("Error fetching coins:", error);
-      res.status(500).json({ message: "Failed to get coins" });
+      res.status(500).json({ error: "Failed to fetch coins" });
     }
   });
 
@@ -85,21 +87,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create a new coin
-  app.post("/api/coins", async (c) => {
+  // Create a new creator coin
+  app.post("/api/coins", async (req, res) => {
     try {
-      const coinData = insertCreatorCoinSchema.parse(req.body);
-      console.log("Storing new coin:", { address: coinData.contractAddress, name: coinData.name });
-      const coin = await storage.createCreatorCoin(coinData);
-      console.log("Coin stored successfully:", coin.id);
-      res.status(201).json(coin);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        console.error("Error storing coin:", error);
-        return res.status(400).json({ message: "Invalid coin data", errors: error.errors });
+      const coinData = req.body;
+      console.log("Creating coin with data:", coinData);
+
+      // Validate required fields
+      if (!coinData.contractAddress || !coinData.name || !coinData.symbol || !coinData.creatorAddress) {
+        console.error("Missing required fields:", {
+          contractAddress: !!coinData.contractAddress,
+          name: !!coinData.name,
+          symbol: !!coinData.symbol,
+          creatorAddress: !!coinData.creatorAddress
+        });
+        return res.status(400).json({ error: "Missing required fields" });
       }
-      console.error("Error storing coin:", error);
-      res.status(500).json({ message: "Failed to create coin" });
+
+      const [newCoin] = await db.insert(creatorCoins).values({
+        ...coinData,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }).returning();
+
+      console.log("Successfully created coin:", newCoin);
+      res.json(newCoin);
+    } catch (error) {
+      console.error("Error creating coin:", error);
+      res.status(500).json({ error: "Failed to create coin" });
     }
   });
 
@@ -425,6 +440,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching user:', error);
       res.status(500).json({ error: 'Failed to fetch user' });
+    }
+  });
+
+  // Add sample data for testing
+  app.post("/api/coins/sample", async (req, res) => {
+    try {
+      const sampleCoins = [
+        {
+          contractAddress: "0x1234567890123456789012345678901234567890",
+          name: "Creator Coin 1",
+          symbol: "CC1",
+          description: "First sample creator coin",
+          mediaURI: "ipfs://QmSample1",
+          creatorAddress: "0xCreator1",
+          creatorFeeBps: 200,
+          initialSupply: "1000000",
+          marketCap: "50000",
+          currentPrice: "0.05",
+          holders: 15,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          contractAddress: "0x2345678901234567890123456789012345678901",
+          name: "Creator Coin 2",
+          symbol: "CC2",
+          description: "Second sample creator coin",
+          mediaURI: "ipfs://QmSample2",
+          creatorAddress: "0xCreator2",
+          creatorFeeBps: 250,
+          initialSupply: "2000000",
+          marketCap: "75000",
+          currentPrice: "0.0375",
+          holders: 23,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
+      ];
+
+      const createdCoins = await db.insert(creatorCoins).values(sampleCoins).returning();
+      console.log("Created sample coins:", createdCoins);
+      res.json({ message: "Sample coins created", coins: createdCoins });
+    } catch (error) {
+      console.error("Error creating sample coins:", error);
+      res.status(500).json({ error: "Failed to create sample coins" });
     }
   });
 

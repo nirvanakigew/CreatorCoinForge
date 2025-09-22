@@ -136,7 +136,7 @@ async function main() {
     console.log(`VITE_PROTOCOL_TREASURY=${PROTOCOL_TREASURY}`);
     console.log(`VITE_PROTOCOL_FEE_BPS=${PROTOCOL_FEE_BPS}`);
     
-    console.log("\nDeployment completed successfully! 🚀");");
+    console.log("\nDeployment completed successfully! 🚀");
 
   } catch (error) {
     console.error("Deployment failed:", error);

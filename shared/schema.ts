@@ -21,7 +21,7 @@ export const creatorCoins = pgTable("creator_coins", {
   mediaURI: text("media_uri"),
   creatorAddress: text("creator_address").notNull(),
   creatorFeeBps: integer("creator_fee_bps").notNull(),
-  initialSupply: decimal("initial_supply").notNull(),
+  initialSupply: decimal("initial_supply"),
   currentPrice: decimal("current_price"),
   marketCap: decimal("market_cap"),
   volume24h: decimal("volume_24h"),

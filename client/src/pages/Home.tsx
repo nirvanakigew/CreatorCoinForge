@@ -18,7 +18,7 @@ interface Coin {
   name: string;
   symbol: string;
   contractAddress: string;
-  creator: string;
+  creatorAddress: string;
   description: string;
   imageUrl?: string;
   totalSupply: string;
@@ -97,7 +97,7 @@ export default function Home() {
   const filteredCoins = coins.filter(coin =>
     coin.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     coin.symbol.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    coin.creator.toLowerCase().includes(searchTerm.toLowerCase())
+    coin.creatorAddress.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -213,7 +213,7 @@ export default function Home() {
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Creator:</span>
                         <span className="font-mono text-xs">
-                          {coin.creator.slice(0, 6)}...{coin.creator.slice(-4)}
+                          {coin.creatorAddress.slice(0, 6)}...{coin.creatorAddress.slice(-4)}
                         </span>
                       </div>
 
@@ -261,7 +261,7 @@ export default function Home() {
                   </div>
                   <span className="font-medium text-gray-900">{coin.name}</span>
                 </div>
-                <FollowButton userId={coin.creator} />
+                <FollowButton userId={coin.creatorAddress} />
               </div>
             ))}
           </div>

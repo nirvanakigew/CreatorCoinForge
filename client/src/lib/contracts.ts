@@ -1,0 +1,232 @@
+import { ethers, Contract } from "ethers";
+import { web3Service } from "./web3";
+
+// Contract ABIs - simplified for demo, would be generated from compiled contracts
+export const CREATOR_COIN_ABI = [
+  "function initialize(string name, string symbol, string mediaURI, address creator, uint16 creatorFeeBps, uint16 protocolFeeBps, address protocolTreasury, address trustedForwarder, uint256 initialSupply)",
+  "function transfer(address to, uint256 amount) returns (bool)",
+  "function transferFrom(address from, address to, uint256 amount) returns (bool)",
+  "function balanceOf(address account) view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
+  "function name() view returns (string)",
+  "function symbol() view returns (string)",
+  "function decimals() view returns (uint8)",
+  "function claimRewards()",
+  "function updateMediaURI(string newURI)",
+  "function unclaimedRewards(address account) view returns (uint256)",
+  "function creator() view returns (address)",
+  "function mediaURI() view returns (string)",
+  "function creatorFeeBps() view returns (uint16)",
+  "function protocolFeeBps() view returns (uint16)",
+  "event Transfer(address indexed from, address indexed to, uint256 value)",
+  "event RewardsClaimed(address indexed by, uint256 amount)",
+  "event MediaURIUpdated(string newURI)"
+];
+
+export const CREATOR_COIN_FACTORY_ABI = [
+  "function initialize(address logic, address forwarder, address protocolTreasury, uint16 feeBps)",
+  "function createCreatorCoin(string name, string symbol, string mediaURI, uint16 creatorFeeBps, uint256 initialSupply) returns (address)",
+  "function getAllCoins() view returns (address[])",
+  "function setProtocolFee(uint16 newFeeBps, address newTreasury)",
+  "function protocolFeeBps() view returns (uint16)",
+  "function protocolTreasury() view returns (address)",
+  "event CreatorCoinDeployed(address indexed creator, address coin, string name, string symbol, string mediaURI)"
+];
+
+// Contract addresses - would be set after deployment
+export const CONTRACT_ADDRESSES = {
+  BASE_SEPOLIA: {
+    FACTORY: process.env.VITE_FACTORY_ADDRESS || "0x0000000000000000000000000000000000000000",
+    LOGIC: process.env.VITE_LOGIC_ADDRESS || "0x0000000000000000000000000000000000000000",
+  },
+  SEPOLIA: {
+    FACTORY: process.env.VITE_SEPOLIA_FACTORY_ADDRESS || "0x0000000000000000000000000000000000000000",
+    LOGIC: process.env.VITE_SEPOLIA_LOGIC_ADDRESS || "0x0000000000000000000000000000000000000000",
+  }
+};
+
+export interface CreateCoinParams {
+  name: string;
+  symbol: string;
+  mediaURI: string;
+  creatorFeeBps: number;
+  initialSupply: string;
+}
+
+export interface CoinInfo {
+  address: string;
+  name: string;
+  symbol: string;
+  mediaURI: string;
+  creator: string;
+  creatorFeeBps: number;
+  protocolFeeBps: number;
+  totalSupply: string;
+  balance: string;
+  unclaimedRewards: string;
+}
+
+export class ContractService {
+  private getFactoryContract(): Contract {
+    const signer = web3Service.getSigner();
+    const factoryAddress = CONTRACT_ADDRESSES.BASE_SEPOLIA.FACTORY;
+    return new Contract(factoryAddress, CREATOR_COIN_FACTORY_ABI, signer);
+  }
+
+  private getCoinContract(address: string): Contract {
+    const signer = web3Service.getSigner();
+    return new Contract(address, CREATOR_COIN_ABI, signer);
+  }
+
+  async createCreatorCoin(params: CreateCoinParams): Promise<string> {
+    try {
+      const factory = this.getFactoryContract();
+      const initialSupplyWei = ethers.parseEther(params.initialSupply);
+      
+      const tx = await factory.createCreatorCoin(
+        params.name,
+        params.symbol,
+        params.mediaURI,
+        params.creatorFeeBps,
+        initialSupplyWei
+      );
+
+      const receipt = await tx.wait();
+      
+      // Find the CreatorCoinDeployed event to get the coin address
+      const event = receipt.logs.find((log: any) => {
+        try {
+          const parsedLog = factory.interface.parseLog(log);
+          return parsedLog?.name === "CreatorCoinDeployed";
+        } catch {
+          return false;
+        }
+      });
+
+      if (event) {
+        const parsedLog = factory.interface.parseLog(event);
+        return parsedLog?.args.coin;
+      }
+
+      throw new Error("Failed to get deployed coin address");
+    } catch (error) {
+      console.error("Error creating creator coin:", error);
+      throw error;
+    }
+  }
+
+  async getAllCoins(): Promise<string[]> {
+    try {
+      const factory = this.getFactoryContract();
+      return await factory.getAllCoins();
+    } catch (error) {
+      console.error("Error getting all coins:", error);
+      throw error;
+    }
+  }
+
+  async getCoinInfo(address: string, userAddress?: string): Promise<CoinInfo> {
+    try {
+      const coin = this.getCoinContract(address);
+      
+      const [name, symbol, mediaURI, creator, creatorFeeBps, protocolFeeBps, totalSupply] = await Promise.all([
+        coin.name(),
+        coin.symbol(),
+        coin.mediaURI(),
+        coin.creator(),
+        coin.creatorFeeBps(),
+        coin.protocolFeeBps(),
+        coin.totalSupply()
+      ]);
+
+      let balance = "0";
+      let unclaimedRewards = "0";
+
+      if (userAddress) {
+        [balance, unclaimedRewards] = await Promise.all([
+          coin.balanceOf(userAddress),
+          coin.unclaimedRewards(userAddress)
+        ]);
+      }
+
+      return {
+        address,
+        name,
+        symbol,
+        mediaURI,
+        creator,
+        creatorFeeBps: Number(creatorFeeBps),
+        protocolFeeBps: Number(protocolFeeBps),
+        totalSupply: ethers.formatEther(totalSupply),
+        balance: ethers.formatEther(balance),
+        unclaimedRewards: ethers.formatEther(unclaimedRewards),
+      };
+    } catch (error) {
+      console.error("Error getting coin info:", error);
+      throw error;
+    }
+  }
+
+  async claimRewards(coinAddress: string): Promise<string> {
+    try {
+      const coin = this.getCoinContract(coinAddress);
+      const tx = await coin.claimRewards();
+      await tx.wait();
+      return tx.hash;
+    } catch (error) {
+      console.error("Error claiming rewards:", error);
+      throw error;
+    }
+  }
+
+  async transferTokens(coinAddress: string, to: string, amount: string): Promise<string> {
+    try {
+      const coin = this.getCoinContract(coinAddress);
+      const amountWei = ethers.parseEther(amount);
+      const tx = await coin.transfer(to, amountWei);
+      await tx.wait();
+      return tx.hash;
+    } catch (error) {
+      console.error("Error transferring tokens:", error);
+      throw error;
+    }
+  }
+
+  async updateMediaURI(coinAddress: string, newURI: string): Promise<string> {
+    try {
+      const coin = this.getCoinContract(coinAddress);
+      const tx = await coin.updateMediaURI(newURI);
+      await tx.wait();
+      return tx.hash;
+    } catch (error) {
+      console.error("Error updating media URI:", error);
+      throw error;
+    }
+  }
+
+  async estimateGasForCoinCreation(params: CreateCoinParams): Promise<string> {
+    try {
+      const factory = this.getFactoryContract();
+      const initialSupplyWei = ethers.parseEther(params.initialSupply);
+      
+      const gasEstimate = await factory.createCreatorCoin.estimateGas(
+        params.name,
+        params.symbol,
+        params.mediaURI,
+        params.creatorFeeBps,
+        initialSupplyWei
+      );
+
+      const provider = web3Service.getProvider();
+      const gasPrice = await provider.getFeeData();
+      const estimatedCost = gasEstimate * (gasPrice.gasPrice || BigInt(0));
+      
+      return ethers.formatEther(estimatedCost);
+    } catch (error) {
+      console.error("Error estimating gas:", error);
+      return "0.01"; // Fallback estimate
+    }
+  }
+}
+
+export const contractService = new ContractService();

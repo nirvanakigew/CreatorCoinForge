@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { Button } from './ui/button';
 import { Wallet } from 'lucide-react';
-import { useAccount, useBalance, useChainId } from 'wagmi';
+import { useAccount, useBalance, useChainId, useNetwork } from 'wagmi';
 import { WalletState } from "@/lib/web3";
 
 interface WalletConnectionProps {
@@ -15,6 +15,7 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
     address,
   });
   const chainId = useChainId();
+  const { chain } = useNetwork();
 
   useEffect(() => {
     const walletState: WalletState = {
@@ -26,6 +27,8 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
 
     onConnectionChange?.(walletState);
   }, [isConnected, address, chainId, balance, onConnectionChange]);
+
+  const isCorrectNetwork = chain?.id === 84532; // Base Sepolia
 
   return (
     <ConnectButton.Custom>

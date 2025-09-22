@@ -67,20 +67,35 @@ export interface CoinInfo {
 }
 
 export class ContractService {
-  private getFactoryContract(): Contract {
-    const signer = web3Service.getSigner();
-    const factoryAddress = CONTRACT_ADDRESSES.BASE_SEPOLIA.FACTORY;
-    return new Contract(factoryAddress, CREATOR_COIN_FACTORY_ABI, signer);
+  private async getFactoryContract(): Promise<Contract> {
+    try {
+      const signer = web3Service.getSigner();
+      const factoryAddress = CONTRACT_ADDRESSES.BASE_SEPOLIA.FACTORY;
+      return new Contract(factoryAddress, CREATOR_COIN_FACTORY_ABI, signer);
+    } catch (error) {
+      // If signer not initialized, try to initialize it
+      await web3Service.initializeSigner();
+      const signer = web3Service.getSigner();
+      const factoryAddress = CONTRACT_ADDRESSES.BASE_SEPOLIA.FACTORY;
+      return new Contract(factoryAddress, CREATOR_COIN_FACTORY_ABI, signer);
+    }
   }
 
-  private getCoinContract(address: string): Contract {
-    const signer = web3Service.getSigner();
-    return new Contract(address, CREATOR_COIN_ABI, signer);
+  private async getCoinContract(address: string): Promise<Contract> {
+    try {
+      const signer = web3Service.getSigner();
+      return new Contract(address, CREATOR_COIN_ABI, signer);
+    } catch (error) {
+      // If signer not initialized, try to initialize it
+      await web3Service.initializeSigner();
+      const signer = web3Service.getSigner();
+      return new Contract(address, CREATOR_COIN_ABI, signer);
+    }
   }
 
   async createCreatorCoin(params: CreateCoinParams): Promise<string> {
     try {
-      const factory = this.getFactoryContract();
+      const factory = await this.getFactoryContract();
       const initialSupplyWei = ethers.parseEther(params.initialSupply);
       
       const tx = await factory.createCreatorCoin(
@@ -117,7 +132,7 @@ export class ContractService {
 
   async getAllCoins(): Promise<string[]> {
     try {
-      const factory = this.getFactoryContract();
+      const factory = await this.getFactoryContract();
       return await factory.getAllCoins();
     } catch (error) {
       console.error("Error getting all coins:", error);
@@ -127,7 +142,7 @@ export class ContractService {
 
   async getCoinInfo(address: string, userAddress?: string): Promise<CoinInfo> {
     try {
-      const coin = this.getCoinContract(address);
+      const coin = await this.getCoinContract(address);
       
       const [name, symbol, mediaURI, creator, creatorFeeBps, protocolFeeBps, totalSupply] = await Promise.all([
         coin.name(),

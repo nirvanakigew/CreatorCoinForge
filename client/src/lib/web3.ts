@@ -38,6 +38,7 @@ export class Web3Service {
         };
       }
 
+      this.signer = await this.provider.getSigner();
       const network = await this.provider.getNetwork();
       const balance = await this.provider.getBalance(accounts[0].address);
 
@@ -117,6 +118,15 @@ export class Web3Service {
         throw switchError;
       }
     }
+  }
+
+  async initializeSigner(): Promise<void> {
+    if (!window.ethereum) {
+      throw new Error("No wallet provider found");
+    }
+    
+    this.provider = new ethers.BrowserProvider(window.ethereum);
+    this.signer = await this.provider.getSigner();
   }
 
   getSigner(): ethers.JsonRpcSigner {

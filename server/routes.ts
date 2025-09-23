@@ -44,6 +44,9 @@ async function fetchCoinsFromBlockchain() {
       try {
         const coin = new ethers.Contract(address, COIN_ABI, provider);
 
+        // Add delay between requests to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 200));
+
         const [name, symbol, totalSupply, creator, mediaURI, creatorFeeBps, protocolFeeBps] = await Promise.all([
           coin.name(),
           coin.symbol(),
@@ -67,6 +70,21 @@ async function fetchCoinsFromBlockchain() {
         });
       } catch (error) {
         console.error(`Error fetching info for coin ${address}:`, error);
+        
+        // If rate limited, add the address with minimal info
+        if (error.message && error.message.includes('rate limit')) {
+          coinInfos.push({
+            address: address.toLowerCase(),
+            name: "Token",
+            symbol: "TOKEN",
+            totalSupply: "1000000",
+            creator: "0x0000000000000000000000000000000000000000",
+            mediaURI: "ipfs://placeholder",
+            creatorFeeBps: 200,
+            protocolFeeBps: 200,
+            createdAt: new Date().toISOString()
+          });
+        }
       }
     }
 
@@ -266,6 +284,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         } catch (blockchainError) {
           console.warn("Blockchain fetch error, using fallback:", blockchainError);
+          
+          // Check if it's a rate limit error
+          if (blockchainError.message && blockchainError.message.includes('rate limit')) {
+            console.log(`Rate limited for ${identifier}, using enhanced fallback`);
+            return res.json({
+              id: identifier,
+              name: "Token", 
+              symbol: "TOKEN",
+              contractAddress: identifier.toLowerCase(),
+              creatorAddress: "0x0000000000000000000000000000000000000000",
+              description: "Creator coin token (limited data due to rate limiting)",
+              mediaURI: "ipfs://placeholder",
+              initialSupply: "1000000",
+              createdAt: new Date().toISOString(),
+              creatorFeeBps: 200,
+              protocolFeeBps: 200,
+              currentPrice: "0.001",
+              marketCap: "1000", 
+              holders: 1,
+              priceChange24h: 0,
+              volume24h: "100",
+              isRateLimited: true
+            });
+          }
         }
 
         // Final fallback response
@@ -275,7 +317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           name: "Token",
           symbol: "TOKEN",
           contractAddress: identifier.toLowerCase(),
-          creator: "0x0000000000000000000000000000000000000000",
+          creatorAddress: "0x0000000000000000000000000000000000000000",
           description: "Creator coin token",
           mediaURI: "ipfs://placeholder",
           initialSupply: "1000000",

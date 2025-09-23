@@ -1,0 +1,200 @@
+tps://reactjs.org/link/react-devtools
+2index.es-O7MW2HNE.js?v=69f4fe3e:4073 Uncaught (in promise) UnknownError: Internal error.
+O @ index.es-O7MW2HNE.js?v=69f4fe3e:4073
+await in O
+h @ index.es-O7MW2HNE.js?v=69f4fe3e:4088
+_Te @ index.es-O7MW2HNE.js?v=69f4fe3e:6338
+_Ee @ index.es-O7MW2HNE.js?v=69f4fe3e:7630
+init @ index.es-O7MW2HNE.js?v=69f4fe3e:7633
+createClient @ index.es-O7MW2HNE.js?v=69f4fe3e:8747
+initialize @ index.es-O7MW2HNE.js?v=69f4fe3e:8743
+init @ index.es-O7MW2HNE.js?v=69f4fe3e:8660
+initialize @ index.es-O7MW2HNE.js?v=69f4fe3e:9105
+init @ index.es-O7MW2HNE.js?v=69f4fe3e:8964
+initProvider @ @rainbow-me_rainbowkit.js?v=69f4fe3e:40509
+await in initProvider
+getProvider @ @rainbow-me_rainbowkit.js?v=69f4fe3e:40526
+setup @ @rainbow-me_rainbowkit.js?v=69f4fe3e:40378
+setup @ chunk-ANTW5OCT.js?v=69f4fe3e:3022
+(anonymous) @ chunk-ANTW5OCT.js?v=69f4fe3e:2989
+createStoreImpl @ chunk-ANTW5OCT.js?v=69f4fe3e:2795
+createStore2 @ chunk-ANTW5OCT.js?v=69f4fe3e:2798
+createConfig @ chunk-ANTW5OCT.js?v=69f4fe3e:2985
+getDefaultConfig @ @rainbow-me_rainbowkit.js?v=69f4fe3e:47802
+(anonymous) @ wagmi.ts:10Understand this error
+chunk-ANJCMEYS.js?v=69f4fe3e:5 Uncaught (in promise) UnknownError: Internal error.
+request.onabort.request.onerror @ chunk-ANJCMEYS.js?v=69f4fe3e:5
+IndexedDB
+createStore @ chunk-ANJCMEYS.js?v=69f4fe3e:9
+createStorage @ dist-QSTM7DFU.js?v=69f4fe3e:40685
+(anonymous) @ dist-QSTM7DFU.js?v=69f4fe3e:40707Understand this error
+VM1334:1 Analytics SDK: Error: IndexedDB:Get:InternalError
+    at at (<anonymous>:1:59290)
+    at async <anonymous>:1:72427 undefined
+onError @ VM1334:1
+at @ VM1334:1
+await in at
+(anonymous) @ VM1334:1
+yn @ VM1334:1
+initCCA @ dist-QSTM7DFU.js?v=69f4fe3e:1521
+(anonymous) @ dist-QSTM7DFU.js?v=69f4fe3e:1506
+loadTelemetryScript @ dist-QSTM7DFU.js?v=69f4fe3e:1497
+createCoinbaseWalletSDK @ dist-QSTM7DFU.js?v=69f4fe3e:45323
+getProvider @ @rainbow-me_rainbowkit.js?v=69f4fe3e:34392
+await in getProvider
+reconnect @ chunk-ANTW5OCT.js?v=69f4fe3e:1366
+await in reconnect
+onMount @ chunk-ANTW5OCT.js?v=69f4fe3e:3365
+Hydrate @ chunk-ANTW5OCT.js?v=69f4fe3e:3483
+renderWithHooks @ chunk-Z2GUPSCO.js?v=69f4fe3e:11548
+mountIndeterminateComponent @ chunk-Z2GUPSCO.js?v=69f4fe3e:14926
+beginWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:15914
+beginWork$1 @ chunk-Z2GUPSCO.js?v=69f4fe3e:19753
+performUnitOfWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:19198
+workLoopSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19137
+renderRootSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19116
+performConcurrentWorkOnRoot @ chunk-Z2GUPSCO.js?v=69f4fe3e:18678
+workLoop @ chunk-Z2GUPSCO.js?v=69f4fe3e:197
+flushWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:176
+performWorkUntilDeadline @ chunk-Z2GUPSCO.js?v=69f4fe3e:384
+VM1334:1 Analytics SDK: Error: IndexedDB:Get:InternalError
+    at at (<anonymous>:1:59290) undefined
+onError @ VM1334:1
+at @ VM1334:1
+await in at
+(anonymous) @ VM1334:1
+yn @ VM1334:1
+initCCA @ dist-QSTM7DFU.js?v=69f4fe3e:1521
+(anonymous) @ dist-QSTM7DFU.js?v=69f4fe3e:1506
+loadTelemetryScript @ dist-QSTM7DFU.js?v=69f4fe3e:1497
+createCoinbaseWalletSDK @ dist-QSTM7DFU.js?v=69f4fe3e:45323
+getProvider @ @rainbow-me_rainbowkit.js?v=69f4fe3e:34392
+await in getProvider
+reconnect @ chunk-ANTW5OCT.js?v=69f4fe3e:1366
+await in reconnect
+onMount @ chunk-ANTW5OCT.js?v=69f4fe3e:3365
+Hydrate @ chunk-ANTW5OCT.js?v=69f4fe3e:3483
+renderWithHooks @ chunk-Z2GUPSCO.js?v=69f4fe3e:11548
+mountIndeterminateComponent @ chunk-Z2GUPSCO.js?v=69f4fe3e:14926
+beginWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:15914
+beginWork$1 @ chunk-Z2GUPSCO.js?v=69f4fe3e:19753
+performUnitOfWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:19198
+workLoopSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19137
+renderRootSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19116
+performConcurrentWorkOnRoot @ chunk-Z2GUPSCO.js?v=69f4fe3e:18678
+workLoop @ chunk-Z2GUPSCO.js?v=69f4fe3e:197
+flushWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:176
+performWorkUntilDeadline @ chunk-Z2GUPSCO.js?v=69f4fe3e:384
+0xb89d01641fa779e170…f44cceeb18047da1a:1 Uncaught (in promise) TypeError: Internal error when calculating storage usage.Understand this error
+7VM1334:1 Analytics SDK: Error: IndexedDB:Set:InternalError
+    at ot (<anonymous>:1:59439) undefined
+onError @ VM1334:1
+ot @ VM1334:1
+await in ot
+st @ VM1334:1
+ft @ VM1334:1
+(anonymous) @ VM1334:1
+vt @ VM1334:1
+(anonymous) @ VM1334:1
+setTimeout
+Pt @ VM1334:1
+(anonymous) @ VM1334:1
+gn @ VM1334:1
+(anonymous) @ VM1334:1
+await in (anonymous)
+yn @ VM1334:1
+initCCA @ dist-QSTM7DFU.js?v=69f4fe3e:1521
+(anonymous) @ dist-QSTM7DFU.js?v=69f4fe3e:1506
+loadTelemetryScript @ dist-QSTM7DFU.js?v=69f4fe3e:1497
+createCoinbaseWalletSDK @ dist-QSTM7DFU.js?v=69f4fe3e:45323
+getProvider @ @rainbow-me_rainbowkit.js?v=69f4fe3e:34392
+await in getProvider
+reconnect @ chunk-ANTW5OCT.js?v=69f4fe3e:1366
+await in reconnect
+onMount @ chunk-ANTW5OCT.js?v=69f4fe3e:3365
+Hydrate @ chunk-ANTW5OCT.js?v=69f4fe3e:3483
+renderWithHooks @ chunk-Z2GUPSCO.js?v=69f4fe3e:11548
+mountIndeterminateComponent @ chunk-Z2GUPSCO.js?v=69f4fe3e:14926
+beginWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:15914
+beginWork$1 @ chunk-Z2GUPSCO.js?v=69f4fe3e:19753
+performUnitOfWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:19198
+workLoopSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19137
+renderRootSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19116
+performConcurrentWorkOnRoot @ chunk-Z2GUPSCO.js?v=69f4fe3e:18678
+workLoop @ chunk-Z2GUPSCO.js?v=69f4fe3e:197
+flushWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:176
+performWorkUntilDeadline @ chunk-Z2GUPSCO.js?v=69f4fe3e:384
+VM1334:1  POST https://cca-lite.coinbase.com/amp net::ERR_NAME_NOT_RESOLVED
+_t @ VM1334:1
+Mt @ VM1334:1
+(anonymous) @ VM1334:1
+setTimeout
+Pt @ VM1334:1
+(anonymous) @ VM1334:1
+gn @ VM1334:1
+(anonymous) @ VM1334:1
+await in (anonymous)
+yn @ VM1334:1
+initCCA @ dist-QSTM7DFU.js?v=69f4fe3e:1521
+(anonymous) @ dist-QSTM7DFU.js?v=69f4fe3e:1506
+loadTelemetryScript @ dist-QSTM7DFU.js?v=69f4fe3e:1497
+createCoinbaseWalletSDK @ dist-QSTM7DFU.js?v=69f4fe3e:45323
+getProvider @ @rainbow-me_rainbowkit.js?v=69f4fe3e:34392
+await in getProvider
+reconnect @ chunk-ANTW5OCT.js?v=69f4fe3e:1366
+await in reconnect
+onMount @ chunk-ANTW5OCT.js?v=69f4fe3e:3365
+Hydrate @ chunk-ANTW5OCT.js?v=69f4fe3e:3483
+renderWithHooks @ chunk-Z2GUPSCO.js?v=69f4fe3e:11548
+mountIndeterminateComponent @ chunk-Z2GUPSCO.js?v=69f4fe3e:14926
+beginWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:15914
+beginWork$1 @ chunk-Z2GUPSCO.js?v=69f4fe3e:19753
+performUnitOfWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:19198
+workLoopSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19137
+renderRootSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19116
+performConcurrentWorkOnRoot @ chunk-Z2GUPSCO.js?v=69f4fe3e:18678
+workLoop @ chunk-Z2GUPSCO.js?v=69f4fe3e:197
+flushWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:176
+performWorkUntilDeadline @ chunk-Z2GUPSCO.js?v=69f4fe3e:384Understand this error
+VM1334:1  POST https://cca-lite.coinbase.com/metrics net::ERR_NAME_NOT_RESOLVED
+_t @ VM1334:1
+(anonymous) @ VM1334:1
+requestIdleCallback
+yt @ VM1334:1
+Qt @ VM1334:1
+(anonymous) @ VM1334:1
+setTimeout
+ht @ VM1334:1
+Ht @ VM1334:1
+analyticsTracker @ VM1334:1
+u @ VM1334:1
+requestIdleCallback
+N @ VM1334:1
+R @ VM1334:1
+e @ VM1334:1
+(anonymous) @ VM1334:1
+yn @ VM1334:1
+initCCA @ dist-QSTM7DFU.js?v=69f4fe3e:1521
+(anonymous) @ dist-QSTM7DFU.js?v=69f4fe3e:1506
+loadTelemetryScript @ dist-QSTM7DFU.js?v=69f4fe3e:1497
+createCoinbaseWalletSDK @ dist-QSTM7DFU.js?v=69f4fe3e:45323
+getProvider @ @rainbow-me_rainbowkit.js?v=69f4fe3e:34392
+await in getProvider
+reconnect @ chunk-ANTW5OCT.js?v=69f4fe3e:1366
+await in reconnect
+onMount @ chunk-ANTW5OCT.js?v=69f4fe3e:3365
+Hydrate @ chunk-ANTW5OCT.js?v=69f4fe3e:3483
+renderWithHooks @ chunk-Z2GUPSCO.js?v=69f4fe3e:11548
+mountIndeterminateComponent @ chunk-Z2GUPSCO.js?v=69f4fe3e:14926
+beginWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:15914
+beginWork$1 @ chunk-Z2GUPSCO.js?v=69f4fe3e:19753
+performUnitOfWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:19198
+workLoopSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19137
+renderRootSync @ chunk-Z2GUPSCO.js?v=69f4fe3e:19116
+performConcurrentWorkOnRoot @ chunk-Z2GUPSCO.js?v=69f4fe3e:18678
+workLoop @ chunk-Z2GUPSCO.js?v=69f4fe3e:197
+flushWork @ chunk-Z2GUPSCO.js?v=69f4fe3e:176
+performWorkUntilDeadline @ chunk-Z2GUPSCO.js?v=69f4fe3e:384Understand this error
+VM1334:1 Analytics SDK: TypeError: Failed to fetch
+    at _t (<anonymous>:1:64025)
+    at <anonymous>:1:68106 {context: 'AnalyticsSDKApiError'}

@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Route, Switch, Router, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -26,7 +26,10 @@ function Router() {
       <Route path="/create" component={Create} />
       <Route path="/coin/:contractAddress" component={Coin} />
       <Route path="/token/:contractAddress" component={TokenDetails} />
-      <Route path="/trade/:contractAddress" component={Trade} />
+      <Route path="/trade/:address" component={Trade} />
+      <Route path="/token/:address">
+        {(params) => <Redirect to={`/trade/${params.address}`} />}
+      </Route>
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/search" component={Search} />
       <Route path="/activity" component={Activity} />

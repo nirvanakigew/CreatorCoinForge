@@ -297,7 +297,11 @@ export default function Create() {
                     variant="ghost"
                     size="sm"
                     className="absolute -top-2 -right-2 h-6 w-6 p-0 bg-destructive text-destructive-foreground rounded-full"
-                    onClick={() => handleInputChange('imageUri', '')}
+                    onClick={() => {
+                      setSelectedFile(null);
+                      setPreviewUrl('');
+                      handleInputChange('mediaURI', '');
+                    }}
                     data-testid="button-remove-image"
                   >
                     <X className="w-3 h-3" />

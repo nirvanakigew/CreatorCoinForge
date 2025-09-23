@@ -51,10 +51,10 @@ export default function Trade() {
       const fallbackCoin: CreatorCoin = {
         id: contractAddress as string,
         contractAddress: contractAddress as string,
-        name: "Token",
-        symbol: "TOKEN", 
+        name: "Loading...",
+        symbol: "...", 
         creatorAddress: "0x0000000000000000000000000000000000000000",
-        description: "Creator coin token",
+        description: "Loading coin data...",
         mediaURI: "ipfs://placeholder",
         initialSupply: "1000000",
         currentPrice: "0.001",
@@ -69,8 +69,8 @@ export default function Trade() {
       setLoading(false);
       
       toast({
-        title: "Limited Data Available",
-        description: "Unable to fetch latest coin data, showing cached information",
+        title: "Loading Data",
+        description: "Fetching coin information, please wait...",
         variant: "default",
       });
     }

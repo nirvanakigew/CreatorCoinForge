@@ -231,13 +231,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: coin.name,
               symbol: coin.symbol,
               contractAddress: coin.contractAddress,
-              creator: coin.creatorAddress,
+              creatorAddress: coin.creatorAddress,
               description: coin.description,
               mediaURI: coin.mediaURI,
               initialSupply: coin.initialSupply,
               createdAt: coin.createdAt,
+              updatedAt: coin.updatedAt,
               creatorFeeBps: coin.creatorFeeBps || 200,
-              protocolFeeBps: 200,
               currentPrice: coin.currentPrice || "0.001",
               marketCap: coin.marketCap || "1000",
               holders: coin.holders || 1,
@@ -269,13 +269,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             name,
             symbol,
             contractAddress: identifier.toLowerCase(),
-            creator: creator.toLowerCase(),
+            creatorAddress: creator.toLowerCase(),
             description: `Creator coin for ${name}`,
             mediaURI,
             initialSupply: ethers.formatEther(totalSupply),
             createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
             creatorFeeBps: Number(creatorFeeBps),
-            protocolFeeBps: 200,
             currentPrice: "0.001",
             marketCap: "1000",
             holders: 1,
@@ -351,24 +351,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error) {
       console.error("Error fetching coin:", error);
-      // Always return a valid response to prevent frontend crashes
-      res.json({
-        id: req.params.identifier,
-        name: "Error Loading Token",
-        symbol: "ERROR",
-        contractAddress: req.params.identifier.startsWith('0x') ? req.params.identifier.toLowerCase() : "0x0000000000000000000000000000000000000000",
-        creator: "0x0000000000000000000000000000000000000000",
-        description: "Error loading token information",
-        mediaURI: "ipfs://placeholder",
-        initialSupply: "0",
-        createdAt: new Date().toISOString(),
-        creatorFeeBps: 200,
-        protocolFeeBps: 200,
-        currentPrice: "0",
-        marketCap: "0",
-        holders: 0,
-        priceChange24h: 0,
-        volume24h: "0"
+      console.error("Error details:", {
+        identifier: req.params.identifier,
+        errorMessage: error.message,
+        errorStack: error.stack
+      });
+      
+      res.status(500).json({
+        error: "Failed to fetch coin data",
+        message: error.message,
+        identifier: req.params.identifier
       });
     }
   });

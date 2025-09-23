@@ -18,7 +18,7 @@ import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
 
-function Router() {
+function AppRouter() {
   return (
     <Switch>
       <Route path="/" component={Home} />
@@ -46,7 +46,7 @@ function App() {
       <TooltipProvider>
         <Toaster />
         <QueryClientProvider client={queryClient}>
-          <Router />
+          <AppRouter />
         </QueryClientProvider>
       </TooltipProvider>
     </ThemeProvider>

@@ -1,0 +1,49 @@
+index.es-O7MW2HNE.js?v=69f4fe3e:4073 Uncaught (in promise) UnknownError: Internal error.
+O	@	index.es-O7MW2HNE.js?v=69f4fe3e:4073
+await in O		
+h	@	index.es-O7MW2HNE.js?v=69f4fe3e:4088
+_Te	@	index.es-O7MW2HNE.js?v=69f4fe3e:6338
+_Ee	@	index.es-O7MW2HNE.js?v=69f4fe3e:7630
+init	@	index.es-O7MW2HNE.js?v=69f4fe3e:7633
+createClient	@	index.es-O7MW2HNE.js?v=69f4fe3e:8747
+initialize	@	index.es-O7MW2HNE.js?v=69f4fe3e:8743
+init	@	index.es-O7MW2HNE.js?v=69f4fe3e:8660
+initialize	@	index.es-O7MW2HNE.js?v=69f4fe3e:9105
+init	@	index.es-O7MW2HNE.js?v=69f4fe3e:8964
+initProvider	@	@rainbow-me_rainbowk…js?v=69f4fe3e:40509
+await in initProvider		
+getProvider	@	@rainbow-me_rainbowk…js?v=69f4fe3e:40526
+setup	@	@rainbow-me_rainbowk…js?v=69f4fe3e:40378
+setup	@	chunk-ANTW5OCT.js?v=69f4fe3e:3022
+(anonymous)	@	chunk-ANTW5OCT.js?v=69f4fe3e:2989
+createStoreImpl	@	chunk-ANTW5OCT.js?v=69f4fe3e:2795
+createStore2	@	chunk-ANTW5OCT.js?v=69f4fe3e:2798
+createConfig	@	chunk-ANTW5OCT.js?v=69f4fe3e:2985
+getDefaultConfig	@	@rainbow-me_rainbowk…js?v=69f4fe3e:47802
+(anonymous)	@	wagmi.ts:10
+chunk-ANJCMEYS.js?v=69f4fe3e:5 Uncaught (in promise) UnknownError: Internal error.
+request.onabort.request.onerror	@	chunk-ANJCMEYS.js?v=69f4fe3e:5
+IndexedDB		
+createStore	@	chunk-ANJCMEYS.js?v=69f4fe3e:9
+createStorage	@	dist-QSTM7DFU.js?v=69f4fe3e:40685
+(anonymous)	@	dist-QSTM7DFU.js?v=69f4fe3e:40707
+VM1016:1 Analytics SDK: Error: IndexedDB:Get:InternalError
+    at at (<anonymous>:1:59290)
+    at async <anonymous>:1:72427 undefined
+VM1016:1 Analytics SDK: Error: IndexedDB:Get:InternalError
+    at at (<anonymous>:1:59290) undefined
+0xb89d01641fa779e170…f44cceeb18047da1a:1 Uncaught (in promise) TypeError: Internal error when calculating storage usage.
+
+7
+VM1016:1 Analytics SDK: Error: IndexedDB:Set:InternalError
+    at ot (<anonymous>:1:59439) undefined
+VM1016:1 
+ POST https://cca-lite.coinbase.com/amp net::ERR_NAME_NOT_RESOLVED
+VM1016:1 
+ POST https://cca-lite.coinbase.com/metrics net::ERR_NAME_NOT_RESOLVED
+VM1016:1 Analytics SDK: TypeError: Failed to fetch
+    at _t (<anonymous>:1:64025)
+    at <anonymous>:1:68106 
+{context: 'AnalyticsSDKApiError'}
+﻿
+

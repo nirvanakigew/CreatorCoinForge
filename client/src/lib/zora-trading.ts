@@ -1,11 +1,11 @@
-import { tradeCoin, TradeParams, getCoin } from "@zoralabs/coins-sdk";
+import { tradeCoin, getCoin } from "@zoralabs/coins-sdk";
 import { parseEther, formatEther, parseUnits, formatUnits, type WalletClient, type PublicClient, type Address, type Account } from "viem";
 import { base, baseSepolia } from "viem/chains";
 
 export interface ZoraTradingConfig {
   walletClient: WalletClient;
   publicClient: PublicClient;
-  account: Account;
+  account: Address;
 }
 
 export interface TradeQuote {
@@ -47,7 +47,7 @@ export class ZoraTradingService {
     slippage: number = 0.05
   ): Promise<TradeResult> {
     try {
-      const tradeParameters: TradeParams = {
+      const receipt = await tradeCoin({
         sell: { type: "eth" },
         buy: {
           type: "erc20",
@@ -56,12 +56,7 @@ export class ZoraTradingService {
         amountIn: parseEther(ethAmount),
         slippage,
         sender: this.config.account,
-      };
-
-      const receipt = await tradeCoin({
-        tradeParameters,
         walletClient: this.config.walletClient,
-        account: this.config.account,
         publicClient: this.config.publicClient,
       });
 
@@ -91,7 +86,7 @@ export class ZoraTradingService {
     slippage: number = 0.15
   ): Promise<TradeResult> {
     try {
-      const tradeParameters: TradeParams = {
+      const receipt = await tradeCoin({
         sell: {
           type: "erc20",
           address: creatorCoinAddress,
@@ -100,12 +95,7 @@ export class ZoraTradingService {
         amountIn: parseEther(tokenAmount),
         slippage,
         sender: this.config.account,
-      };
-
-      const receipt = await tradeCoin({
-        tradeParameters,
         walletClient: this.config.walletClient,
-        account: this.config.account,
         publicClient: this.config.publicClient,
       });
 
@@ -139,7 +129,7 @@ export class ZoraTradingService {
       const chainId = await this.config.publicClient.getChainId();
       const USDC_ADDRESS = this.getUSDCAddress(chainId);
       
-      const tradeParameters: TradeParams = {
+      const receipt = await tradeCoin({
         sell: {
           type: "erc20",
           address: USDC_ADDRESS,
@@ -151,12 +141,7 @@ export class ZoraTradingService {
         amountIn: parseUnits(usdcAmount, 6), // USDC has 6 decimals
         slippage,
         sender: this.config.account,
-      };
-
-      const receipt = await tradeCoin({
-        tradeParameters,
         walletClient: this.config.walletClient,
-        account: this.config.account,
         publicClient: this.config.publicClient,
       });
 
@@ -336,7 +321,7 @@ export class ZoraTradingService {
 export function useZoraTradingService(
   walletClient?: WalletClient,
   publicClient?: PublicClient,
-  account?: Address
+  account?: Account
 ): ZoraTradingService | null {
   if (!walletClient || !publicClient || !account) {
     return null;
@@ -345,7 +330,7 @@ export function useZoraTradingService(
   return new ZoraTradingService({
     walletClient,
     publicClient,
-    account,
+    account: account.address,
   });
 }
 

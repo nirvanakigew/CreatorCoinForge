@@ -53,7 +53,7 @@ export default function TradingInterface({ coin, userAddress }: TradingInterface
   const zoraTradingService = useZoraTradingService(
     walletClient,
     publicClient,
-    walletClient?.account
+    walletClient
   );
 
   const form = useForm<TradeFormData>({

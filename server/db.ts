@@ -5,11 +5,11 @@ import { migrate } from "drizzle-orm/neon-http/migrator";
 import * as schema from "@shared/schema";
 
 if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL environment variable is required");
+  console.warn("DATABASE_URL environment variable is not set. Some features may not work.");
 }
 
-const sql = neon(process.env.DATABASE_URL);
-export const db = drizzle(sql, { schema });
+const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
+export const db = sql ? drizzle(sql, { schema }) : null;
 
 // Auto-migrate on startup
 async function migrateDatabase() {

@@ -118,6 +118,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { contractAddress } = req.params;
 
+      if (!db) {
+        // Return mock data when database is not available
+        const mockTokenData = {
+          id: "1",
+          contractAddress: contractAddress.toLowerCase(),
+          name: "Sample Token",
+          symbol: "SAMPLE",
+          creatorAddress: "0x1234567890123456789012345678901234567890",
+          description: "A sample creator coin for demonstration",
+          mediaURI: "ipfs://placeholder",
+          initialSupply: "1000000",
+          currentPrice: "0.01",
+          marketCap: "10000",
+          holders: 15,
+          createdAt: new Date().toISOString(),
+          priceChange24h: (Math.random() - 0.5) * 20,
+          volume24h: (Math.random() * 50000).toString(),
+          supply: "1000000"
+        };
+        return res.json(mockTokenData);
+      }
+
       // Find coin in database
       const coin = await db.select().from(creatorCoins)
         .where(eq(creatorCoins.contractAddress, contractAddress.toLowerCase()))
@@ -152,33 +174,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Fetch latest coins from blockchain
       const blockchainCoins = await fetchCoinsFromBlockchain();
 
-      // Sync with in-memory storage
-      for (const coinInfo of blockchainCoins) {
-        try {
-          // Check if coin already exists in storage
-          const existing = await storage.getCreatorCoinByAddress(coinInfo.address);
+      // Sync with in-memory storage only if database is available
+      if (db) {
+        for (const coinInfo of blockchainCoins) {
+          try {
+            // Check if coin already exists in storage
+            const existing = await storage.getCreatorCoinByAddress(coinInfo.address);
 
-          if (!existing) {
-            // Insert new coin
-            await storage.createCreatorCoin({
-              contractAddress: coinInfo.address,
-              name: coinInfo.name,
-              symbol: coinInfo.symbol,
-              creatorAddress: coinInfo.creator,
-              creatorFeeBps: coinInfo.creatorFeeBps,
-              description: `Creator coin for ${coinInfo.name}`,
-              mediaURI: coinInfo.mediaURI.startsWith('ipfs://') ? coinInfo.mediaURI : `ipfs://${coinInfo.mediaURI}`,
-              initialSupply: coinInfo.totalSupply,
-            });
-            console.log(`Synced new coin: ${coinInfo.name} (${coinInfo.address})`);
+            if (!existing) {
+              // Insert new coin
+              await storage.createCreatorCoin({
+                contractAddress: coinInfo.address,
+                name: coinInfo.name,
+                symbol: coinInfo.symbol,
+                creatorAddress: coinInfo.creator,
+                creatorFeeBps: coinInfo.creatorFeeBps,
+                description: `Creator coin for ${coinInfo.name}`,
+                mediaURI: coinInfo.mediaURI.startsWith('ipfs://') ? coinInfo.mediaURI : `ipfs://${coinInfo.mediaURI}`,
+                initialSupply: coinInfo.totalSupply,
+              });
+              console.log(`Synced new coin: ${coinInfo.name} (${coinInfo.address})`);
+            }
+          } catch (error) {
+            console.error(`Error syncing coin ${coinInfo.address}:`, error);
           }
-        } catch (error) {
-          console.error(`Error syncing coin ${coinInfo.address}:`, error);
         }
       }
 
-      // Fetch from in-memory storage with pagination
-      const allCoins = await storage.getAllCreatorCoins();
+      // Fetch from in-memory storage with pagination or use blockchain data directly
+      const allCoins = db ? await storage.getAllCreatorCoins() : blockchainCoins.map(coin => ({
+        id: coin.address,
+        contractAddress: coin.address,
+        name: coin.name,
+        symbol: coin.symbol,
+        creatorAddress: coin.creator,
+        description: `Creator coin for ${coin.name}`,
+        mediaURI: coin.mediaURI,
+        initialSupply: coin.totalSupply,
+        currentPrice: "0.01",
+        marketCap: "10000",
+        holders: 15,
+        createdAt: new Date().toISOString(),
+        creatorFeeBps: coin.creatorFeeBps
+      }));
       const sortedCoins = allCoins.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;

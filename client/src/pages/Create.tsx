@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useWalletClient } from "wagmi";
 import { BrowserProvider, JsonRpcSigner } from "ethers";
@@ -34,13 +34,21 @@ export default function Create() {
       throw new Error("Wallet not connected");
     }
     
-    if (!window.ethereum) {
-      throw new Error("MetaMask not found");
+    // Ensure we're on the correct network
+    if (walletClient.chain?.id !== 84532) {
+      throw new Error("Please switch to Base Sepolia network");
     }
     
-    const provider = new BrowserProvider(window.ethereum);
-    return provider.getSigner();
+    // Use wagmi's walletClient transport to create ethers provider
+    // This works with all connector types (WalletConnect, MetaMask, Coinbase, etc.)
+    const provider = new BrowserProvider(walletClient.transport as any);
+    return provider.getSigner(walletClient.account.address);
   };
+
+  // Memoize the callback to prevent infinite re-renders
+  const handleWalletConnectionChange = useCallback((walletState: WalletState) => {
+    setWallet(walletState);
+  }, []);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -392,7 +400,7 @@ export default function Create() {
                 <span className={`text-sm ${statusInfo.color}`}>{statusInfo.text}</span>
               </div>
               {!wallet.isConnected && (
-                <WalletConnection onConnectionChange={(state) => setWallet(state)} />
+                <WalletConnection onConnectionChange={handleWalletConnectionChange} />
               )}
             </div>
 

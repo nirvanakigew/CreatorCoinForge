@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { Button } from './ui/button';
 import { Wallet } from 'lucide-react';
@@ -16,16 +16,21 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
   });
   const chainId = useChainId();
 
+  // Memoize the balance value to prevent infinite re-renders
+  const balanceFormatted = useMemo(() => {
+    return balance ? balance.formatted : null;
+  }, [balance?.formatted]);
+
   useEffect(() => {
     const walletState: WalletState = {
       isConnected,
       address: address || null,
       chainId: chainId || null,
-      balance: balance ? balance.formatted : null,
+      balance: balanceFormatted,
     };
 
     onConnectionChange?.(walletState);
-  }, [isConnected, address, chainId, balance, onConnectionChange]);
+  }, [isConnected, address, chainId, balanceFormatted, onConnectionChange]);
 
   const isCorrectNetwork = chainId === 84532; // Base Sepolia
 

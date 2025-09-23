@@ -200,6 +200,40 @@ export default function TradingInterface({ coin, userAddress }: TradingInterface
     tradeMutation.mutate({ ...data, type: activeTab });
   };
 
+  const testZoraSDK = async () => {
+    if (!zoraTradingService || !coin.contractAddress) {
+      toast({
+        title: "Test Failed",
+        description: "Wallet not connected or no contract address",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const chainId = await zoraTradingService.getCurrentChainId();
+      const isSupported = await zoraTradingService.isTokenSupported(coin.contractAddress as `0x${string}`);
+      
+      toast({
+        title: "Zora SDK Test",
+        description: `Chain: ${chainId}, Token supported: ${isSupported}`,
+      });
+      
+      console.log("Zora SDK Test Results:", {
+        chainId,
+        isSupported,
+        contractAddress: coin.contractAddress
+      });
+    } catch (error) {
+      console.error("Zora SDK test failed:", error);
+      toast({
+        title: "Test Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
+
   const formatTime = (timestamp: string) => {
     return new Date(timestamp).toLocaleTimeString('en-US', { 
       hour: '2-digit', 
@@ -430,25 +464,38 @@ export default function TradingInterface({ coin, userAddress }: TradingInterface
                 )}
               </Card>
 
-              <Button 
-                type="submit" 
-                className={`w-full ${
-                  activeTab === 'buy' 
-                    ? 'bg-accent text-accent-foreground hover:bg-accent/90' 
-                    : 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                }`}
-                disabled={tradeMutation.isPending}
-                data-testid="button-execute-trade"
-              >
-                {tradeMutation.isPending ? (
-                  <>
-                    <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    {activeTab === 'buy' ? 'Buying...' : 'Selling...'}
-                  </>
-                ) : (
-                  `${activeTab === 'buy' ? 'Buy' : 'Sell'} ${coin.symbol} Tokens`
+              <div className="space-y-2">
+                <Button 
+                  type="submit" 
+                  className={`w-full ${
+                    activeTab === 'buy' 
+                      ? 'bg-accent text-accent-foreground hover:bg-accent/90' 
+                      : 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                  }`}
+                  disabled={tradeMutation.isPending}
+                  data-testid="button-execute-trade"
+                >
+                  {tradeMutation.isPending ? (
+                    <>
+                      <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                      {activeTab === 'buy' ? 'Buying...' : 'Selling...'}
+                    </>
+                  ) : (
+                    `${activeTab === 'buy' ? 'Buy' : 'Sell'} ${coin.symbol} Tokens`
+                  )}
+                </Button>
+                
+                {zoraTradingService && (
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={testZoraSDK}
+                  >
+                    Test Zora SDK
+                  </Button>
                 )}
-              </Button>
+              </div>
             </form>
           </CardContent>
         </Card>

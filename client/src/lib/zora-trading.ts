@@ -47,6 +47,22 @@ export class ZoraTradingService {
     slippage: number = 0.05
   ): Promise<TradeResult> {
     try {
+      // First check if we're on a supported chain
+      const chainId = await this.config.publicClient.getChainId();
+      console.log("Current chain ID:", chainId);
+      
+      // Check if Zora SDK supports this chain
+      if (chainId !== 8453 && chainId !== 84532) { // Base mainnet and sepolia
+        throw new Error(`Zora SDK may not support chain ${chainId}`);
+      }
+
+      console.log("Attempting Zora trade:", {
+        creatorCoinAddress,
+        ethAmount,
+        slippage,
+        chainId
+      });
+
       const receipt = await tradeCoin({
         sell: { type: "eth" },
         buy: {
@@ -60,6 +76,8 @@ export class ZoraTradingService {
         publicClient: this.config.publicClient,
       });
 
+      console.log("Zora trade successful:", receipt);
+
       return {
         hash: receipt.hash,
         amountIn: parseEther(ethAmount),
@@ -67,12 +85,13 @@ export class ZoraTradingService {
         success: true,
       };
     } catch (error: any) {
+      console.error("Zora trade failed:", error);
       return {
         hash: "",
         amountIn: parseEther(ethAmount),
         amountOut: BigInt(0),
         success: false,
-        error: error.message,
+        error: `Zora SDK Error: ${error.message}`,
       };
     }
   }
@@ -171,8 +190,15 @@ export class ZoraTradingService {
     slippage: number = 0.05
   ): Promise<TradeQuote | null> {
     try {
-      // This would typically call a price oracle or DEX for quotes
-      // For now, we'll estimate based on typical bonding curve math
+      const chainId = await this.config.publicClient.getChainId();
+      console.log("Getting quote for chain:", chainId);
+      
+      // Check if this token is supported by Zora
+      const isSupported = await this.isTokenSupported(creatorCoinAddress);
+      console.log("Token supported by Zora:", isSupported);
+      
+      // For now, we'll use estimated quotes since Zora SDK might not have
+      // quote functionality for custom ERC20s on testnets
       const amountIn = parseEther(ethAmount);
       const estimatedAmountOut = amountIn * BigInt(1000); // Rough 1:1000 ratio
       
@@ -227,6 +253,7 @@ export class ZoraTradingService {
     try {
       // Get current chain
       const chainId = await this.config.publicClient.getChainId();
+      console.log("Checking token support for:", tokenAddress, "on chain:", chainId);
       
       // Check if we can get coin data from Zora
       const coinData = await getCoin({
@@ -234,11 +261,16 @@ export class ZoraTradingService {
         chain: chainId,
       });
       
-      return !!coinData.data?.zora20Token;
+      console.log("Zora coin data:", coinData);
+      const isZoraCoin = !!coinData.data?.zora20Token;
+      console.log("Is Zora coin:", isZoraCoin);
+      
+      return isZoraCoin;
     } catch (error) {
-      // If it's not a Zora coin, we can still trade it as an ERC20
-      // with ETH/USDC using the SDK
-      return true;
+      console.error("Error checking token support:", error);
+      // If it's not a Zora coin, we can still attempt to trade it as an ERC20
+      // but this might not work on all networks
+      return false;
     }
   }
 

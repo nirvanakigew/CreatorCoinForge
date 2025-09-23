@@ -162,10 +162,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       res.json(tokenData);
-    } catch (error) {
-      console.error('Error fetching coin details:', error);
-      res.status(500).json({ error: 'Failed to fetch coin details' });
+    } catch (error: any) {
+    console.error(`Error fetching coin ${contractAddress}:`, error);
+
+    // Check if it's a rate limit error
+    if (error.code === 'CALL_EXCEPTION' && error.info?.error?.message?.includes('rate limit')) {
+      // Try to return data from database if available
+      try {
+        const dbCoin = await db.query.creatorCoins.findFirst({
+          where: eq(creatorCoins.contractAddress, contractAddress.toLowerCase())
+        });
+
+        if (dbCoin) {
+          console.log(`Returning cached data for rate-limited coin ${contractAddress}`);
+          return res.json({
+            id: dbCoin.id,
+            name: dbCoin.name,
+            symbol: dbCoin.symbol,
+            contractAddress: dbCoin.contractAddress,
+            creator: dbCoin.creatorAddress,
+            description: dbCoin.description,
+            mediaURI: dbCoin.mediaURI,
+            initialSupply: dbCoin.initialSupply,
+            createdAt: dbCoin.createdAt,
+            creatorFeeBps: dbCoin.creatorFeeBps || 200,
+            protocolFeeBps: 200 // Default protocol fee
+          });
+        }
+      } catch (dbError) {
+        console.error("Database fallback failed:", dbError);
+      }
+
+      return res.status(503).json({
+        error: "Service temporarily unavailable",
+        message: "Blockchain network is rate limited. Please try again in a few moments.",
+        code: "RATE_LIMITED"
+      });
     }
+
+    return res.status(404).json({
+      error: "Coin not found",
+      message: "This creator coin could not be found or verified on the blockchain."
+    });
+  }
   });
 
   // Get all coins with pagination - fetch from blockchain and sync with in-memory storage
@@ -264,6 +303,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const provider = new ethers.JsonRpcProvider(BASE_SEPOLIA_RPC);
             const coinContract = new ethers.Contract(identifier, COIN_ABI, provider);
 
+            // Try to get coin info with retry logic
+            let coinInfo;
+            let retries = 3;
+
+            while (retries > 0) {
+              try {
+                coinInfo = await contractService.getCoinInfo(identifier, provider);
+                break; // Success, exit retry loop
+              } catch (error: any) {
+                retries--;
+                if (error.code === 'CALL_EXCEPTION' && error.info?.error?.message?.includes('rate limit')) {
+                  if (retries > 0) {
+                    console.log(`Rate limited, retrying in ${4 - retries} seconds...`);
+                    await new Promise(resolve => setTimeout(resolve, (4 - retries) * 1000));
+                    continue;
+                  }
+                }
+                // If not a rate limit error or out of retries, throw
+                throw error;
+              }
+            }
+
             const [name, symbol, totalSupply, creator, mediaURI, creatorFeeBps, protocolFeeBps] = await Promise.all([
               coinContract.name(),
               coinContract.symbol(),
@@ -288,8 +349,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
             return res.json(newCoin);
 
-          } catch (blockchainError) {
+          } catch (blockchainError: any) {
             console.error("Error fetching from blockchain:", blockchainError);
+
+            // Check if it's a rate limit error
+            if (blockchainError.code === 'CALL_EXCEPTION' && blockchainError.info?.error?.message?.includes('rate limit')) {
+              // Try to return data from database if available
+              try {
+                const dbCoin = await db.query.creatorCoins.findFirst({
+                  where: eq(creatorCoins.contractAddress, identifier.toLowerCase())
+                });
+
+                if (dbCoin) {
+                  console.log(`Returning cached data for rate-limited coin ${identifier}`);
+                  return res.json({
+                    id: dbCoin.id,
+                    name: dbCoin.name,
+                    symbol: dbCoin.symbol,
+                    contractAddress: dbCoin.contractAddress,
+                    creator: dbCoin.creatorAddress,
+                    description: dbCoin.description,
+                    mediaURI: dbCoin.mediaURI,
+                    initialSupply: dbCoin.initialSupply,
+                    createdAt: dbCoin.createdAt,
+                    creatorFeeBps: dbCoin.creatorFeeBps || 200,
+                    protocolFeeBps: 200 // Default protocol fee
+                  });
+                }
+              } catch (dbError) {
+                console.error("Database fallback failed:", dbError);
+              }
+
+              return res.status(503).json({
+                error: "Service temporarily unavailable",
+                message: "Blockchain network is rate limited. Please try again in a few moments.",
+                code: "RATE_LIMITED"
+              });
+            }
+
             return res.status(404).json({ error: "Coin not found" });
           }
         }
@@ -303,7 +400,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .limit(1);
       }
 
-      if (coin.length === 0) {
+      if (!coin || coin.length === 0) {
         return res.status(404).json({ error: "Coin not found" });
       }
 

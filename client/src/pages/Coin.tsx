@@ -37,21 +37,72 @@ export default function Coin() {
   const fetchCoin = async (coinAddress: string) => {
     try {
       setLoading(true);
+      
+      // Try to fetch from API first
       const response = await fetch(`/api/coins/${coinAddress}`);
       
-      if (!response.ok) {
-        throw new Error('Coin not found');
+      if (response.ok) {
+        const data = await response.json();
+        setCoin(data);
+        return;
       }
       
-      const data = await response.json();
-      setCoin(data);
+      // If API fails, create a minimal coin object with the address
+      const fallbackCoin: CoinDetails = {
+        id: coinAddress,
+        name: "Unknown Token",
+        symbol: "UNKNOWN",
+        contractAddress: coinAddress,
+        creator: "Unknown",
+        description: "Token information could not be loaded due to network issues. This may be due to RPC rate limiting.",
+        mediaURI: undefined,
+        initialSupply: "1000000",
+        createdAt: new Date().toISOString(),
+        creatorFeeBps: 200,
+        protocolFeeBps: 200
+      };
+      
+      setCoin(fallbackCoin);
+      
+      toast({
+        title: "Limited Information Available",
+        description: "Token details couldn't be fully loaded. Contract address is valid but network requests are rate limited.",
+        variant: "default",
+      });
+      
     } catch (error) {
       console.error("Error fetching coin:", error);
-      toast({
-        title: "Coin not found",
-        description: "This creator coin could not be found.",
-        variant: "destructive",
-      });
+      
+      // Even on complete failure, show something if we have a valid address
+      if (coinAddress && coinAddress.length === 42 && coinAddress.startsWith('0x')) {
+        const fallbackCoin: CoinDetails = {
+          id: coinAddress,
+          name: "Unknown Token",
+          symbol: "UNKNOWN", 
+          contractAddress: coinAddress,
+          creator: "Unknown",
+          description: "Token information could not be loaded. Please try again later.",
+          mediaURI: undefined,
+          initialSupply: "1000000",
+          createdAt: new Date().toISOString(),
+          creatorFeeBps: 200,
+          protocolFeeBps: 200
+        };
+        
+        setCoin(fallbackCoin);
+        
+        toast({
+          title: "Network Error",
+          description: "Unable to load token details due to network issues.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Invalid Token Address",
+          description: "This token address appears to be invalid.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -191,12 +242,32 @@ export default function Coin() {
 
           {/* Sidebar */}
           <div className="space-y-6">
+            {coin.name === "Unknown Token" && (
+              <Card className="border-orange-200 bg-orange-50">
+                <CardContent className="p-4">
+                  <div className="flex items-start space-x-2">
+                    <div className="w-2 h-2 bg-orange-400 rounded-full mt-2"></div>
+                    <div>
+                      <p className="text-sm font-medium text-orange-800">Limited Data</p>
+                      <p className="text-xs text-orange-600 mt-1">
+                        Token information couldn't be loaded due to network rate limits. Contract may still be valid.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
             <Card>
               <CardHeader>
                 <CardTitle>Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button className="w-full" size="lg">
+                <Button 
+                  className="w-full" 
+                  size="lg"
+                  disabled={coin.name === "Unknown Token"}
+                >
                   <DollarSign className="w-4 h-4 mr-2" />
                   Trade Token
                 </Button>

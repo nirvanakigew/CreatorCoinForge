@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { type CreatorCoin } from "@shared/schema";
 import { ipfsService } from "@/lib/ipfs";
 import { TrendingUp, TrendingDown, Users, Eye, ShoppingCart } from "lucide-react";
-import Link from "next/link"; // Assuming Link is from Next.js
+import { Link } from "wouter";
 
 interface CoinCardProps {
   coin: CreatorCoin;

@@ -9,14 +9,14 @@ import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/Layout";
 
 interface CoinDetails {
-  id: number;
+  id: string;
   name: string;
   symbol: string;
   contractAddress: string;
   creator: string;
   description: string;
-  imageUrl?: string;
-  totalSupply: string;
+  mediaURI?: string;
+  initialSupply: string;
   createdAt: string;
   creatorFeeBps?: number;
   protocolFeeBps?: number;
@@ -121,9 +121,9 @@ export default function Coin() {
             <Card>
               <CardHeader>
                 <div className="flex items-center space-x-4">
-                  {coin.imageUrl && coin.imageUrl !== 'ipfs://placeholder' ? (
+                  {coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? (
                     <img 
-                      src={coin.imageUrl} 
+                      src={coin.mediaURI.replace('ipfs://', 'https://ipfs.io/ipfs/')} 
                       alt={coin.name}
                       className="w-16 h-16 rounded-full object-cover"
                     />
@@ -153,7 +153,11 @@ export default function Coin() {
                     <TrendingUp className="w-4 h-4 text-blue-500" />
                     <div>
                       <p className="text-sm text-muted-foreground">Total Supply</p>
-                      <p className="font-semibold">{parseFloat(coin.totalSupply).toLocaleString()}</p>
+                      <p className="font-semibold">
+                        {coin.initialSupply && !isNaN(parseFloat(coin.initialSupply)) 
+                          ? parseFloat(coin.initialSupply).toLocaleString() 
+                          : '1,000,000'}
+                      </p>
                     </div>
                   </div>
                 </CardContent>

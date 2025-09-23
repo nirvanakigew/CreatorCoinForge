@@ -654,6 +654,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // IPFS Upload endpoint
+  app.post('/api/ipfs/upload', async (req, res) => {
+    try {
+      // For now, return a mock IPFS hash for demo purposes
+      // In production, this would upload to actual IPFS (Web3.Storage, Pinata, etc.)
+      const mockHash = `Qm${crypto.randomBytes(22).toString('base64').replace(/[+/]/g, '').slice(0, 44)}`;
+      
+      res.json({
+        success: true,
+        uri: `ipfs://${mockHash}`,
+        hash: mockHash
+      });
+    } catch (error) {
+      console.error('IPFS upload error:', error);
+      res.status(500).json({ error: 'Failed to upload to IPFS' });
+    }
+  });
+
   // Check deployed coins from blockchain
   app.get('/api/coins/deployed', async (req, res) => {
     try {

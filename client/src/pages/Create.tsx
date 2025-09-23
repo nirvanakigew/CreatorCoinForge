@@ -152,11 +152,14 @@ export default function Create() {
         description: "Your creator coin is being deployed",
       });
 
+      // Upload image to IPFS first if one is selected
+      const finalMediaURI = await uploadImageToIPFS();
+      
       const signer = await getSigner();
       const coinAddress = await contractService.createCreatorCoin({
         name: formData.name,
         symbol: formData.symbol,
-        mediaURI: formData.imageUri || "ipfs://placeholder",
+        mediaURI: finalMediaURI,
         creatorFeeBps: formData.creatorFeeBps,
         initialSupply: formData.initialSupply,
       }, signer);
@@ -171,13 +174,15 @@ export default function Create() {
         name: '',
         symbol: '',
         description: '',
-        imageUri: '',
+        mediaURI: '',
         twitter: '',
         discord: '',
         website: '',
         creatorFeeBps: 200,
         initialSupply: '1000000'
       });
+      setSelectedFile(null);
+      setPreviewUrl('');
 
       // Redirect to token page
       setTimeout(() => {
@@ -280,10 +285,10 @@ export default function Create() {
               </div>
 
               {/* Image Preview */}
-              {formData.imageUri && (
+              {previewUrl && (
                 <div className="relative mt-3">
                   <img 
-                    src={formData.imageUri} 
+                    src={previewUrl} 
                     alt="Token preview" 
                     className="w-24 h-24 object-cover rounded-lg mx-auto"
                   />

@@ -14,14 +14,14 @@ import { type WalletState } from "@/lib/web3";
 import { MessageCircle, Share, Heart, Home as HomeIcon, MoreHorizontal } from "lucide-react";
 
 interface Coin {
-  id: number;
+  id: string;
   name: string;
   symbol: string;
   contractAddress: string;
   creatorAddress: string;
   description: string;
-  imageUrl?: string;
-  totalSupply: string;
+  mediaURI?: string;
+  initialSupply: string;
   createdAt: string;
   creatorFeeBps?: number;
   protocolFeeBps?: number;
@@ -182,9 +182,9 @@ export default function Home() {
                 <Card key={coin.id} className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => window.location.href = `/coin/${coin.contractAddress}`}>
                   <CardHeader>
                     <div className="flex items-center space-x-4">
-                      {coin.imageUrl && coin.imageUrl !== 'ipfs://placeholder' ? (
+                      {coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? (
                         <img
-                          src={coin.imageUrl}
+                          src={coin.mediaURI.replace('ipfs://', 'https://ipfs.io/ipfs/')}
                           alt={coin.name}
                           className="w-12 h-12 rounded-full object-cover"
                           onError={(e) => {
@@ -195,7 +195,7 @@ export default function Home() {
                           }}
                         />
                       ) : null}
-                      <div className={`w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center ${coin.imageUrl && coin.imageUrl !== 'ipfs://placeholder' ? 'hidden' : ''}`}>
+                      <div className={`w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center ${coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? 'hidden' : ''}`}>
                         <span className="text-white font-bold text-lg">
                           {coin.symbol.charAt(0)}
                         </span>
@@ -215,7 +215,9 @@ export default function Home() {
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Supply:</span>
                         <span className="font-medium">
-                          {parseFloat(coin.totalSupply).toLocaleString()} {coin.symbol}
+                          {coin.initialSupply && !isNaN(parseFloat(coin.initialSupply)) 
+                            ? parseFloat(coin.initialSupply).toLocaleString() 
+                            : '1,000,000'} {coin.symbol}
                         </span>
                       </div>
 

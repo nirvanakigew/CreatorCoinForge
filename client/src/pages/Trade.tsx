@@ -357,7 +357,11 @@ export default function Trade() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Total Supply</span>
-                    <span>{coin.totalSupply || coin.initialSupply}</span>
+                    <span>
+                      {coin.initialSupply && !isNaN(parseFloat(coin.initialSupply)) 
+                        ? parseFloat(coin.initialSupply).toLocaleString() 
+                        : '1,000,000'}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Creator Fee</span>

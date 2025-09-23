@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { useWalletClient } from "wagmi";
+import { BrowserProvider, JsonRpcSigner } from "ethers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,12 +20,27 @@ export default function Create() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const { data: walletClient } = useWalletClient();
   const [wallet, setWallet] = useState<WalletState>({
     isConnected: false,
     address: null,
     chainId: null,
     balance: null,
   });
+
+  // Helper function to get ethers signer from wagmi wallet client
+  const getSigner = async (): Promise<JsonRpcSigner> => {
+    if (!walletClient) {
+      throw new Error("Wallet not connected");
+    }
+    
+    if (!window.ethereum) {
+      throw new Error("MetaMask not found");
+    }
+    
+    const provider = new BrowserProvider(window.ethereum);
+    return provider.getSigner();
+  };
 
   const [formData, setFormData] = useState({
     name: '',
@@ -127,13 +144,14 @@ export default function Create() {
         description: "Your creator coin is being deployed",
       });
 
+      const signer = await getSigner();
       const coinAddress = await contractService.createCreatorCoin({
         name: formData.name,
         symbol: formData.symbol,
         mediaURI: formData.imageUri || "ipfs://placeholder",
         creatorFeeBps: formData.creatorFeeBps,
         initialSupply: formData.initialSupply,
-      });
+      }, signer);
 
       toast({
         title: "Token Created! 🚀",

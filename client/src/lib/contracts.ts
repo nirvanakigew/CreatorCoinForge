@@ -1,5 +1,5 @@
 import { ethers, Contract } from "ethers";
-import { web3Service } from "./web3";
+import type { JsonRpcSigner, BrowserProvider } from "ethers";
 
 // Contract ABIs - simplified for demo, would be generated from compiled contracts
 export const CREATOR_COIN_ABI = [
@@ -76,14 +76,8 @@ export interface GasEstimateParams {
 }
 
 export class ContractService {
-  private async getFactoryContract(): Promise<Contract> {
+  private async getFactoryContract(signer: JsonRpcSigner): Promise<Contract> {
     try {
-      let signer = web3Service.getSigner();
-      if (!signer) {
-        console.log("Signer not available, initializing...");
-        await web3Service.initializeSigner();
-        signer = web3Service.getSigner();
-      }
       const factoryAddress = CONTRACT_ADDRESSES.BASE_SEPOLIA.FACTORY;
       console.log("Creating factory contract with address:", factoryAddress);
       return new Contract(factoryAddress, CREATOR_COIN_FACTORY_ABI, signer);
@@ -93,21 +87,18 @@ export class ContractService {
     }
   }
 
-  private async getCoinContract(address: string): Promise<Contract> {
+  private async getCoinContract(address: string, signer: JsonRpcSigner): Promise<Contract> {
     try {
-      const signer = web3Service.getSigner();
       return new Contract(address, CREATOR_COIN_ABI, signer);
     } catch (error) {
-      // If signer not initialized, try to initialize it
-      await web3Service.initializeSigner();
-      const signer = web3Service.getSigner();
-      return new Contract(address, CREATOR_COIN_ABI, signer);
+      console.error("Error creating coin contract:", error);
+      throw error;
     }
   }
 
-  async createCreatorCoin(params: CreateCoinParams): Promise<string> {
+  async createCreatorCoin(params: CreateCoinParams, signer: JsonRpcSigner): Promise<string> {
     try {
-      const factory = await this.getFactoryContract();
+      const factory = await this.getFactoryContract(signer);
       const initialSupplyWei = ethers.parseEther(params.initialSupply);
 
       // Get coins before deployment to compare after
@@ -172,9 +163,9 @@ export class ContractService {
     }
   }
 
-  async estimateGasForCoinCreation(params: GasEstimateParams): Promise<string> {
+  async estimateGasForCoinCreation(params: GasEstimateParams, signer: JsonRpcSigner): Promise<string> {
     try {
-      const factory = await this.getFactoryContract();
+      const factory = await this.getFactoryContract(signer);
       const initialSupplyWei = ethers.parseEther(params.initialSupply);
 
       const gasLimit = await factory.createCreatorCoin.estimateGas(
@@ -186,7 +177,7 @@ export class ContractService {
       );
 
       // Get current gas price
-      const provider = await web3Service.getProvider();
+      const provider = signer.provider as BrowserProvider;
       const feeData = await provider.getFeeData();
 
       // Use maxFeePerGas if available (EIP-1559), otherwise use gasPrice
@@ -205,9 +196,9 @@ export class ContractService {
     }
   }
 
-  async getAllCoins(): Promise<string[]> {
+  async getAllCoins(signer: JsonRpcSigner): Promise<string[]> {
     try {
-      const factory = await this.getFactoryContract();
+      const factory = await this.getFactoryContract(signer);
       return await factory.getAllCoins();
     } catch (error) {
       console.error("Error getting all coins:", error);
@@ -215,9 +206,9 @@ export class ContractService {
     }
   }
 
-  async getCoinInfo(address: string, userAddress?: string): Promise<CoinInfo> {
+  async getCoinInfo(address: string, signer: JsonRpcSigner, userAddress?: string): Promise<CoinInfo> {
     try {
-      const coin = await this.getCoinContract(address);
+      const coin = await this.getCoinContract(address, signer);
 
       const [name, symbol, mediaURI, creator, creatorFeeBps, protocolFeeBps, totalSupply] = await Promise.all([
         coin.name(),
@@ -257,9 +248,9 @@ export class ContractService {
     }
   }
 
-  async claimRewards(coinAddress: string): Promise<string> {
+  async claimRewards(coinAddress: string, signer: JsonRpcSigner): Promise<string> {
     try {
-      const coin = await this.getCoinContract(coinAddress);
+      const coin = await this.getCoinContract(coinAddress, signer);
       const tx = await coin.claimRewards();
       await tx.wait();
       return tx.hash;
@@ -269,9 +260,9 @@ export class ContractService {
     }
   }
 
-  async transferTokens(coinAddress: string, to: string, amount: string): Promise<string> {
+  async transferTokens(coinAddress: string, to: string, amount: string, signer: JsonRpcSigner): Promise<string> {
     try {
-      const coin = await this.getCoinContract(coinAddress);
+      const coin = await this.getCoinContract(coinAddress, signer);
       const amountWei = ethers.parseEther(amount);
       const tx = await coin.transfer(to, amountWei);
       await tx.wait();
@@ -282,9 +273,9 @@ export class ContractService {
     }
   }
 
-  async updateMediaURI(coinAddress: string, newURI: string): Promise<string> {
+  async updateMediaURI(coinAddress: string, newURI: string, signer: JsonRpcSigner): Promise<string> {
     try {
-      const coin = await this.getCoinContract(coinAddress);
+      const coin = await this.getCoinContract(coinAddress, signer);
       const tx = await coin.updateMediaURI(newURI);
       await tx.wait();
       return tx.hash;

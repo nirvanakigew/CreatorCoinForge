@@ -101,14 +101,29 @@ export default function Home() {
     coin.creatorAddress.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Placeholder for stats, as the original code doesn't include this.
-  // In a real scenario, this would be fetched or defined based on actual data.
+  // Calculate real stats from the fetched coins data
   const stats = [
-    { label: "Total Coins", value: "1.5K" },
-    { label: "Active Creators", value: "300+" },
-    { label: "Market Cap", value: "$50M" },
-    { label: "24h Volume", value: "$2M" },
+    { label: "Total Coins", value: coins.length.toString() },
+    { 
+      label: "Active Creators", 
+      value: new Set(coins.map(coin => coin.creatorAddress)).size.toString()
+    },
+    { 
+      label: "Market Cap", 
+      value: formatCurrency(coins.reduce((sum, coin) => sum + parseFloat(coin.marketCap || "0"), 0))
+    },
+    { 
+      label: "24h Volume", 
+      value: formatCurrency(coins.reduce((sum, coin) => sum + parseFloat(coin.volume24h || "0"), 0))
+    },
   ];
+
+  // Helper function to format currency values
+  function formatCurrency(value: number): string {
+    if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
+    if (value >= 1000) return `$${(value / 1000).toFixed(1)}K`;
+    return `$${value.toFixed(0)}`;
+  }
 
 
   return (

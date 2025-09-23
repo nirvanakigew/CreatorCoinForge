@@ -37,15 +37,17 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
   }, []);
 
   useEffect(() => {
-    const walletState: WalletState = {
-      isConnected,
-      address: address || null,
-      chainId: chainId || null,
-      balance: balanceFormatted,
-    };
+    if (onConnectionChange) {
+      const walletState: WalletState = {
+        isConnected,
+        address: address || null,
+        chainId: chainId || null,
+        balance: balanceFormatted || null,
+      };
 
-    onConnectionChange?.(walletState);
-  }, [isConnected, address, chainId, balanceFormatted, onConnectionChange]);
+      onConnectionChange(walletState);
+    }
+  }, [isConnected, address, chainId, balanceFormatted]);
 
   const isCorrectNetwork = chainId === 84532; // Base Sepolia
 

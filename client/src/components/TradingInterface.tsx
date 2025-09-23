@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,8 +13,10 @@ import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { type CreatorCoin, type Transaction } from "@shared/schema";
-import { contractService } from "@/lib/contracts";
+import { contractService, type CoinInfo } from "@/lib/contracts";
 import { ipfsService } from "@/lib/ipfs";
+import { useZoraTradingService } from "@/lib/zora-trading";
+import { useAccount, usePublicClient, useWalletClient } from "wagmi";
 import { ArrowUpDown, TrendingUp, Clock, Gift, BarChart3 } from "lucide-react";
 
 const tradeSchema = z.object({
@@ -39,7 +41,20 @@ interface TradeHistory {
 export default function TradingInterface({ coin, userAddress }: TradingInterfaceProps) {
   const [activeTab, setActiveTab] = useState<'buy' | 'sell'>('buy');
   const [coinInfo, setCoinInfo] = useState<CoinInfo | null>(null);
+  const [quote, setQuote] = useState<any>(null);
   const { toast } = useToast();
+  
+  // Wagmi hooks for Zora trading
+  const { address } = useAccount();
+  const publicClient = usePublicClient();
+  const { data: walletClient } = useWalletClient();
+  
+  // Initialize Zora trading service
+  const zoraTradingService = useZoraTradingService(
+    walletClient,
+    publicClient,
+    walletClient?.account
+  );
 
   const form = useForm<TradeFormData>({
     resolver: zodResolver(tradeSchema),
@@ -55,28 +70,102 @@ export default function TradingInterface({ coin, userAddress }: TradingInterface
     enabled: !!coin.id,
   });
 
-  // Fetch coin contract info if user is connected
+  // Fetch coin contract info 
   useEffect(() => {
-    if (userAddress && coin.contractAddress) {
-      contractService.getCoinInfo(coin.contractAddress, userAddress)
+    if (coin.contractAddress) {
+      contractService.getCoinInfo(coin.contractAddress)
         .then(setCoinInfo)
         .catch(console.error);
     }
-  }, [coin.contractAddress, userAddress]);
+  }, [coin.contractAddress]);
+  
+  // Local debounce implementation
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const debouncedGetQuote = useCallback(
+    (amount: string, type: 'buy' | 'sell', contractAddress: string) => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      
+      debounceTimerRef.current = setTimeout(async () => {
+        if (!zoraTradingService) return;
+        
+        try {
+          if (type === 'buy') {
+            const quote = await zoraTradingService.getETHToTokenQuote(contractAddress as `0x${string}`, amount);
+            setQuote(quote);
+          } else {
+            const quote = await zoraTradingService.getTokenToETHQuote(contractAddress as `0x${string}`, amount);
+            setQuote(quote);
+          }
+        } catch (error) {
+          console.error('Error getting quote:', error);
+          setQuote(null);
+        }
+      }, 500);
+    },
+    [zoraTradingService]
+  );
+  
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+  
+  // Get trading quotes when amount changes
+  useEffect(() => {
+    const amount = form.watch("amount");
+    if (amount && zoraTradingService && coin.contractAddress) {
+      debouncedGetQuote(amount, activeTab, coin.contractAddress);
+    } else {
+      setQuote(null);
+    }
+  }, [form.watch("amount"), activeTab, zoraTradingService, coin.contractAddress, debouncedGetQuote]);
 
   const tradeMutation = useMutation({
     mutationFn: async (data: TradeFormData & { type: 'buy' | 'sell' }) => {
-      // In a real implementation, this would interact with a DEX or bonding curve
-      // For now, simulate the trade
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      return { success: true, txHash: "0x123..." };
+      if (!zoraTradingService) {
+        throw new Error("Wallet not connected");
+      }
+      
+      if (!coin.contractAddress) {
+        throw new Error("No contract address");
+      }
+      
+      if (data.type === 'buy') {
+        return await zoraTradingService.buyCreatorCoinWithETH(
+          coin.contractAddress as `0x${string}`,
+          data.amount,
+          data.slippage / 100
+        );
+      } else {
+        return await zoraTradingService.sellCreatorCoinForETH(
+          coin.contractAddress as `0x${string}`,
+          data.amount,
+          data.slippage / 100
+        );
+      }
     },
     onSuccess: (result, variables) => {
-      toast({
-        title: "Trade Successful",
-        description: `Successfully ${variables.type === 'buy' ? 'bought' : 'sold'} ${variables.amount} ${coin.symbol}`,
-      });
-      form.reset();
+      if (result.success) {
+        toast({
+          title: "Trade Successful",
+          description: `Successfully ${variables.type === 'buy' ? 'bought' : 'sold'} ${variables.amount} ${coin.symbol}. Tx: ${result.hash.slice(0, 6)}...${result.hash.slice(-4)}`,
+        });
+        form.reset();
+        setQuote(null);
+      } else {
+        toast({
+          title: "Trade Failed",
+          description: result.error || "Failed to execute trade",
+          variant: "destructive",
+        });
+      }
     },
     onError: (error: any) => {
       toast({
@@ -127,9 +216,21 @@ export default function TradingInterface({ coin, userAddress }: TradingInterface
   const quickBuyAmounts = ['0.01', '0.05', '0.1', '0.5'];
   const currentPrice = parseFloat(coin.currentPrice || "0.0084");
   const watchValue = form.watch("amount");
-  const estimatedReceive = watchValue ? (parseFloat(watchValue) / currentPrice).toFixed(0) : "0";
-  const platformFee = watchValue ? (parseFloat(watchValue) * 0.01).toFixed(6) : "0";
-  const creatorFee = watchValue ? (parseFloat(watchValue) * (coin.creatorFeeBps / 10000)).toFixed(6) : "0";
+  const estimatedReceive = quote && activeTab === 'buy' 
+    ? (Number(quote.amountOut) / 10**18).toFixed(0)
+    : quote && activeTab === 'sell'
+    ? (Number(quote.amountOut) / 10**18).toFixed(6)
+    : watchValue ? (parseFloat(watchValue) / currentPrice).toFixed(0) : "0";
+  
+  const platformFee = quote 
+    ? (Number(quote.fees.platform) / 10**18).toFixed(6)
+    : watchValue ? (parseFloat(watchValue) * 0.01).toFixed(6) : "0";
+    
+  const creatorFee = quote 
+    ? (Number(quote.fees.creator) / 10**18).toFixed(6)
+    : watchValue ? (parseFloat(watchValue) * (coin.creatorFeeBps / 10000)).toFixed(6) : "0";
+    
+  const priceImpact = quote ? quote.priceImpact.toFixed(2) : "0.5";
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -302,13 +403,31 @@ export default function TradingInterface({ coin, userAddress }: TradingInterface
                   <span data-testid="text-token-price">{currentPrice.toFixed(4)} ETH</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Platform fee (1%)</span>
+                  <span className="text-muted-foreground">Platform fee</span>
                   <span data-testid="text-platform-fee">{platformFee} ETH</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Creator fee ({(coin.creatorFeeBps / 100).toFixed(1)}%)</span>
                   <span data-testid="text-creator-fee">{creatorFee} ETH</span>
                 </div>
+                {quote && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Price impact</span>
+                      <span data-testid="text-price-impact" className={priceImpact > 5 ? "text-destructive" : ""}>{priceImpact}%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Slippage tolerance</span>
+                      <span data-testid="text-slippage">{form.watch("slippage")}%</span>
+                    </div>
+                  </>
+                )}
+                {zoraTradingService && (
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Powered by</span>
+                    <span className="font-medium">Zora SDK</span>
+                  </div>
+                )}
               </Card>
 
               <Button 

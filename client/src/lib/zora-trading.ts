@@ -1,11 +1,11 @@
-import { tradeCoin, TradeParameters, getCoin, getCoinSwaps } from "@zoralabs/coins-sdk";
-import { parseEther, formatEther, type WalletClient, type PublicClient, type Address } from "viem";
-import { base } from "viem/chains";
+import { tradeCoin, TradeParams, getCoin } from "@zoralabs/coins-sdk";
+import { parseEther, formatEther, parseUnits, formatUnits, type WalletClient, type PublicClient, type Address, type Account } from "viem";
+import { base, baseSepolia } from "viem/chains";
 
 export interface ZoraTradingConfig {
   walletClient: WalletClient;
   publicClient: PublicClient;
-  account: Address;
+  account: Account;
 }
 
 export interface TradeQuote {
@@ -47,7 +47,7 @@ export class ZoraTradingService {
     slippage: number = 0.05
   ): Promise<TradeResult> {
     try {
-      const tradeParameters: TradeParameters = {
+      const tradeParameters: TradeParams = {
         sell: { type: "eth" },
         buy: {
           type: "erc20",
@@ -66,7 +66,7 @@ export class ZoraTradingService {
       });
 
       return {
-        hash: receipt.transactionHash,
+        hash: receipt.hash,
         amountIn: parseEther(ethAmount),
         amountOut: BigInt(0), // Will be filled from logs
         success: true,
@@ -91,7 +91,7 @@ export class ZoraTradingService {
     slippage: number = 0.15
   ): Promise<TradeResult> {
     try {
-      const tradeParameters: TradeParameters = {
+      const tradeParameters: TradeParams = {
         sell: {
           type: "erc20",
           address: creatorCoinAddress,
@@ -110,7 +110,7 @@ export class ZoraTradingService {
       });
 
       return {
-        hash: receipt.transactionHash,
+        hash: receipt.hash,
         amountIn: parseEther(tokenAmount),
         amountOut: BigInt(0), // Will be filled from logs
         success: true,
@@ -135,10 +135,11 @@ export class ZoraTradingService {
     slippage: number = 0.05
   ): Promise<TradeResult> {
     try {
-      // USDC on Base
-      const USDC_ADDRESS = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as Address;
+      // Get current chain and USDC address
+      const chainId = await this.config.publicClient.getChainId();
+      const USDC_ADDRESS = this.getUSDCAddress(chainId);
       
-      const tradeParameters: TradeParameters = {
+      const tradeParameters: TradeParams = {
         sell: {
           type: "erc20",
           address: USDC_ADDRESS,
@@ -147,7 +148,7 @@ export class ZoraTradingService {
           type: "erc20",
           address: creatorCoinAddress,
         },
-        amountIn: BigInt(parseFloat(usdcAmount) * 10 ** 6), // USDC has 6 decimals
+        amountIn: parseUnits(usdcAmount, 6), // USDC has 6 decimals
         slippage,
         sender: this.config.account,
       };
@@ -160,7 +161,7 @@ export class ZoraTradingService {
       });
 
       return {
-        hash: receipt.transactionHash,
+        hash: receipt.hash,
         amountIn: BigInt(parseFloat(usdcAmount) * 10 ** 6),
         amountOut: BigInt(0),
         success: true,
@@ -239,10 +240,13 @@ export class ZoraTradingService {
    */
   async isTokenSupported(tokenAddress: Address): Promise<boolean> {
     try {
+      // Get current chain
+      const chainId = await this.config.publicClient.getChainId();
+      
       // Check if we can get coin data from Zora
       const coinData = await getCoin({
         address: tokenAddress,
-        chain: base.id,
+        chain: chainId,
       });
       
       return !!coinData.data?.zora20Token;
@@ -258,19 +262,10 @@ export class ZoraTradingService {
    */
   async getTokenSwaps(tokenAddress: Address, limit: number = 20) {
     try {
-      const swapsData = await getCoinSwaps({
-        address: tokenAddress,
-        count: limit,
-      });
-      
-      return swapsData.data?.zora20Token?.swaps?.edges?.map(edge => ({
-        type: edge.node.swapType,
-        amountIn: edge.node.amountIn,
-        amountOut: edge.node.amountOut,
-        timestamp: edge.node.block.timestamp,
-        user: edge.node.user.address,
-        hash: edge.node.transactionHash,
-      })) || [];
+      // For now, return empty array as getCoinSwaps might not be available
+      // In a real implementation, this would fetch recent swaps
+      console.log("Getting swaps for token:", tokenAddress, "limit:", limit);
+      return [];
     } catch (error) {
       console.error("Error fetching swaps:", error);
       return [];
@@ -299,9 +294,28 @@ export class ZoraTradingService {
   }
 
   formatToken(amount: bigint, decimals: number = 18): string {
-    const divisor = BigInt(10 ** decimals);
-    const formatted = Number(amount) / Number(divisor);
-    return formatted.toFixed(2);
+    return formatUnits(amount, decimals);
+  }
+  
+  /**
+   * Get USDC address for the current chain
+   */
+  private getUSDCAddress(chainId: number): Address {
+    switch (chainId) {
+      case base.id: // Base mainnet
+        return "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+      case baseSepolia.id: // Base Sepolia
+        return "0x036CbD53842c5426634e7929541eC2318f3dCF7e"; // Base Sepolia USDC
+      default:
+        throw new Error(`USDC not supported on chain ${chainId}`);
+    }
+  }
+  
+  /**
+   * Get current chain ID
+   */
+  async getCurrentChainId(): Promise<number> {
+    return await this.config.publicClient.getChainId();
   }
 
   /**

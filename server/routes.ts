@@ -132,7 +132,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           currentPrice: "0.01",
           marketCap: "10000",
           holders: 15,
-          createdAt: new Date().toISOString(),
+          createdAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000).toISOString(), // Random date within last 7 days
+          updatedAt: new Date().toISOString(),
           priceChange24h: (Math.random() - 0.5) * 20,
           volume24h: (Math.random() * 50000).toString(),
           supply: "1000000"
@@ -152,8 +153,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Add some mock data for demonstration
       const tokenData = {
         ...coin[0],
+        currentPrice: coin[0].currentPrice || (Math.random() * 0.1 + 0.001).toFixed(6),
+        marketCap: coin[0].marketCap || ((Math.random() * 90000) + 10000).toFixed(0),
+        holders: coin[0].holders || Math.floor(Math.random() * 500) + 10,
         priceChange24h: (Math.random() - 0.5) * 20, // Random price change -10% to +10%
-        volume24h: (Math.random() * 50000).toString(),
+        volume24h: coin[0].volume24h || ((Math.random() * 50000) + 1000).toFixed(0),
         supply: coin[0].initialSupply || "1000000"
       };
 
@@ -202,7 +206,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Fetch from in-memory storage with pagination or use blockchain data directly
-      const allCoins = db ? await storage.getAllCreatorCoins() : blockchainCoins.map(coin => ({
+      const allCoins = db ? await storage.getAllCreatorCoins() : blockchainCoins.map((coin, index) => ({
         id: coin.address,
         contractAddress: coin.address,
         name: coin.name,
@@ -211,11 +215,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: `Creator coin for ${coin.name}`,
         mediaURI: coin.mediaURI,
         initialSupply: coin.totalSupply,
-        currentPrice: "0.01",
-        marketCap: "10000",
-        holders: 15,
-        createdAt: new Date().toISOString(),
-        creatorFeeBps: coin.creatorFeeBps
+        currentPrice: (Math.random() * 0.1 + 0.001).toFixed(6), // Random price between 0.001-0.101 ETH
+        marketCap: ((Math.random() * 90000) + 10000).toFixed(0), // Random market cap between 10K-100K
+        holders: Math.floor(Math.random() * 500) + 10, // Random holders between 10-510
+        createdAt: new Date(Date.now() - (index + 1) * 24 * 60 * 60 * 1000 - Math.random() * 24 * 60 * 60 * 1000).toISOString(), // Staggered creation times
+        updatedAt: new Date().toISOString(),
+        creatorFeeBps: coin.creatorFeeBps,
+        volume24h: ((Math.random() * 50000) + 1000).toFixed(0) // Random 24h volume
       }));
       const sortedCoins = allCoins.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;

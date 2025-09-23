@@ -35,6 +35,23 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
     return `$${value.toFixed(0)}`;
   };
 
+  const formatCreationTime = (createdAt: string) => {
+    if (!createdAt) return "Unknown";
+    const now = new Date();
+    const created = new Date(createdAt);
+    const diffInMinutes = Math.floor((now.getTime() - created.getTime()) / (1000 * 60));
+    
+    if (diffInMinutes < 60) {
+      return `${diffInMinutes}m ago`;
+    } else if (diffInMinutes < 1440) {
+      const hours = Math.floor(diffInMinutes / 60);
+      return `${hours}h ago`;
+    } else {
+      const days = Math.floor(diffInMinutes / 1440);
+      return `${days}d ago`;
+    }
+  };
+
   const getCreatorUsername = (address: string) => {
     return `@${address.slice(2, 8)}`;
   };
@@ -145,6 +162,12 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
               </span>
               <span className="font-medium text-xs sm:text-sm" data-testid={`text-holders-${coin.id}`}>
                 {coin.holders || 0}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-xs sm:text-sm text-muted-foreground">Created</span>
+              <span className="font-medium text-xs sm:text-sm" data-testid={`text-created-${coin.id}`}>
+                {formatCreationTime(coin.createdAt)}
               </span>
             </div>
           </div>

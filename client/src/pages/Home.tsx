@@ -9,6 +9,7 @@ import { Search, TrendingUp, Users, DollarSign, ExternalLink, RefreshCw, Loader2
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/Layout";
 import FollowButton from "@/components/FollowButton";
+import CoinCard, { CoinCardSkeleton } from "@/components/CoinCard";
 import { type CreatorCoin } from "@shared/schema";
 import { type WalletState } from "@/lib/web3";
 import { MessageCircle, Share, Heart, Home as HomeIcon, MoreHorizontal } from "lucide-react";
@@ -141,23 +142,7 @@ export default function Home() {
             {loading ? (
               // Loading skeletons
               Array.from({ length: 6 }).map((_, i) => (
-                <Card key={i} className="animate-pulse">
-                  <CardHeader>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-12 h-12 bg-muted rounded-full"></div>
-                      <div className="space-y-2">
-                        <div className="h-4 bg-muted rounded w-20"></div>
-                        <div className="h-3 bg-muted rounded w-16"></div>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="h-3 bg-muted rounded"></div>
-                      <div className="h-3 bg-muted rounded w-3/4"></div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <CoinCardSkeleton key={i} />
               ))
             ) : filteredCoins.length === 0 ? (
               <div className="col-span-full text-center py-12">
@@ -179,80 +164,16 @@ export default function Home() {
               </div>
             ) : (
               filteredCoins.map((coin) => (
-                <Card key={coin.id} className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => window.location.href = `/token/${coin.contractAddress}`}>
-                  <CardHeader>
-                    <div className="flex items-center space-x-4">
-                      {coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? (
-                        <img
-                          src={coin.mediaURI.replace('ipfs://', 'https://ipfs.io/ipfs/')}
-                          alt={coin.name}
-                          className="w-12 h-12 rounded-full object-cover"
-                          onError={(e) => {
-                            // Fallback to gradient background
-                            const target = e.target as HTMLImageElement;
-                            target.style.display = 'none';
-                            target.nextElementSibling?.classList.remove('hidden');
-                          }}
-                        />
-                      ) : null}
-                      <div className={`w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center ${coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? 'hidden' : ''}`}>
-                        <span className="text-white font-bold text-lg">
-                          {coin.symbol.charAt(0)}
-                        </span>
-                      </div>
-                      <div>
-                        <CardTitle className="text-lg">{coin.name}</CardTitle>
-                        <p className="text-sm text-muted-foreground">${coin.symbol}</p>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {coin.description}
-                      </p>
-
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">Supply:</span>
-                        <span className="font-medium">
-                          {coin.initialSupply && !isNaN(parseFloat(coin.initialSupply)) 
-                            ? parseFloat(coin.initialSupply).toLocaleString() 
-                            : '1,000,000'} {coin.symbol}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">Creator:</span>
-                        <span className="font-mono text-xs">
-                          {coin.creatorAddress.slice(0, 6)}...{coin.creatorAddress.slice(-4)}
-                        </span>
-                      </div>
-
-                      {coin.creatorFeeBps !== undefined && (
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Creator Fee:</span>
-                          <Badge variant="secondary">{(coin.creatorFeeBps / 100).toFixed(1)}%</Badge>
-                        </div>
-                      )}
-
-                      <div className="flex gap-2 pt-2">
-                        <Button size="sm" className="flex-1" onClick={(e) => {
-                          e.stopPropagation();
-                          window.location.href = `/trade/${coin.contractAddress}`;
-                        }}>
-                          <DollarSign className="w-4 h-4 mr-1" />
-                          Trade
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={(e) => {
-                          e.stopPropagation();
-                          window.open(`https://sepolia-explorer.base.org/address/${coin.contractAddress}`, '_blank');
-                        }}>
-                          <ExternalLink className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <CoinCard
+                  key={coin.id}
+                  coin={coin as CreatorCoin}
+                  onBuy={(coin) => {
+                    window.location.href = `/trade/${coin.contractAddress}`;
+                  }}
+                  onView={(coin) => {
+                    window.location.href = `/coin/${coin.contractAddress}`;
+                  }}
+                />
               ))
             )}
           </div>

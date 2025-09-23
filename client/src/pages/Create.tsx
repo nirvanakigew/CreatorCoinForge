@@ -62,8 +62,22 @@ export default function Create() {
     initialSupply: '1000000'
   });
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>('');
+
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Mock IPFS upload function - replace with actual implementation
+  const uploadImageToIPFS = async (): Promise<string> => {
+    if (!selectedFile) {
+      return formData.imageUri || '';
+    }
+    
+    // For now, return the preview URL
+    // In production, you would upload to IPFS and return the IPFS hash
+    return previewUrl;
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,9 +104,11 @@ export default function Create() {
       return;
     }
 
-    // Create preview URL
-    const previewUrl = URL.createObjectURL(file);
-    handleInputChange('imageUri', previewUrl);
+    // Set selected file and create preview URL
+    setSelectedFile(file);
+    const previewImageUrl = URL.createObjectURL(file);
+    setPreviewUrl(previewImageUrl);
+    handleInputChange('imageUri', previewImageUrl);
 
     toast({
       title: "Image Uploaded",
@@ -174,7 +190,7 @@ export default function Create() {
         name: '',
         symbol: '',
         description: '',
-        mediaURI: '',
+        imageUri: '',
         twitter: '',
         discord: '',
         website: '',
@@ -300,7 +316,7 @@ export default function Create() {
                     onClick={() => {
                       setSelectedFile(null);
                       setPreviewUrl('');
-                      handleInputChange('mediaURI', '');
+                      handleInputChange('imageUri', '');
                     }}
                     data-testid="button-remove-image"
                   >

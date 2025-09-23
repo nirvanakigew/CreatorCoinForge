@@ -1,0 +1,171 @@
+Pasted--Ask-in-ChatGPT-On-this-page-Overview-Basic-Usage-Import-the-Function-Trading-ETH-for-Creato-1758637056282_1758637056283.txt
+
+Ask in ChatGPT
+
+On this page
+Overview
+Basic Usage
+Import the Function
+Trading ETH for Creator Coins
+Trading Creator Coin for ETH
+Trading USDC for Creator Coin (with Permits)
+Trading Between ERC20 Tokens
+Disabling Transaction Validation
+Function Signature
+Trade Parameters
+How Permits Work
+Direct ETH Calls with createTradeCall
+Error Handling
+Smart Wallet Support
+Best Practices
+Network Support
+Trading Coins
+The Coins SDK provides powerful trading functionality through the tradeCoin function, which enables swapping between ETH and ERC20 tokens (including Creator Coins) using Externally Owned Accounts (EOAs) with permit signatures for secure, gasless approvals.
+
+Overview
+The tradeCoin function supports:
+
+ETH ↔ ERC20 token swaps with semi-automatic routing
+Creator Coin ↔ Creator Coin swaps with semi-automatic routing
+Content Coin ↔ Creator Coin swaps with semi-automatic routing
+ERC20 ↔ ERC20 token swaps using permit signatures
+Permit-based approvals (via permit2) for secure token spending without separate approval transactions
+Slippage protection and customizable trade parameters
+EOA wallet support with smart wallet support coming soon
+Currently, only the Base mainnet network is supported. Plans to add base sepolia are coming soon.
+
+Basic Usage
+Import the Function
+
+import { tradeCoin, TradeParameters } from "@zoralabs/coins-sdk";
+Trading ETH for Creator Coins
+
+import { parseEther } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+ 
+// Set up your account
+const account = privateKeyToAccount("0x...");
+ 
+const tradeParameters: TradeParameters = {
+  sell: { type: "eth" },
+  buy: {
+    type: "erc20",
+    address: "0x4e93a01c90f812284f71291a8d1415a904957156", // Creator Coin address
+  },
+  amountIn: parseEther("0.001"), // 0.001 ETH
+  slippage: 0.05, // 5% slippage tolerance
+  sender: account.address,
+};
+ 
+const receipt = await tradeCoin({
+  tradeParameters,
+  walletClient,
+  account,
+  publicClient,
+});
+Trading Creator Coin for ETH
+
+const tradeParameters: TradeParameters = {
+  sell: { 
+    type: "erc20", 
+    address: "0x4e93a01c90f812284f71291a8d1415a904957156" // Creator Coin address
+  },
+  buy: { type: "eth" },
+  amountIn: parseEther("100"), // 100 tokens (adjust decimals as needed)
+  slippage: 0.15, // 15% slippage tolerance
+  sender: account.address,
+};
+ 
+const receipt = await tradeCoin({
+  tradeParameters,
+  walletClient,
+  account,
+  publicClient,
+});
+Trading USDC for Creator Coin (with Permits)
+When trading ERC20 tokens, the function automatically handles permit signatures for secure approvals:
+
+
+import { TradeParameters, tradeCoin } from "@zoralabs/coins-sdk";
+ 
+const tradeParameters: TradeParameters = {
+  sell: {
+    type: "erc20",
+    address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", // USDC address
+  },
+  buy: {
+    type: "erc20", 
+    address: "0x9b13358e3a023507e7046c18f508a958cda75f54", // @jacob Creator Coin
+  },
+  amountIn: BigInt(4 * 10 ** 6), // 4 USDC (6 decimals)
+  slippage: 0.05, // 5% slippage
+  sender: account.address,
+};
+ 
+const receipt = await tradeCoin({
+  tradeParameters,
+  walletClient,
+  account,
+  publicClient,
+});
+Trading Between ERC20 Tokens
+Only Creator Coins, USDC, and ZORA are supported for trading between ERC20 tokens. Content Coins can currently be traded when the creator is the same but the current flow requires selling for ZORA, USDC, or ETH, then buying the new coin separately.
+
+
+import { TradeParameters, tradeCoin } from "@zoralabs/coins-sdk";
+ 
+const tradeParameters: TradeParameters = {
+  sell: {
+    type: "erc20",
+    address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", // USDC
+  },
+  buy: {
+    type: "erc20",
+    address: "0x9b13358e3a023507e7046c18f508a958cda75f54", // @jacob Creator Coin
+  },
+  amountIn: BigInt(4 * 10 ** 6), // 4 USDC (6 decimals)
+  slippage: 0.04, // 4% slippage
+  sender: account.address,
+};
+ 
+const receipt = await tradeCoin({
+  tradeParameters,
+  walletClient,
+  account,
+  publicClient,
+});
+Disabling Transaction Validation
+By default, tradeCoin validates transactions before execution. You can disable this for faster execution:
+
+
+const receipt = await tradeCoin({
+  tradeParameters,
+  walletClient,
+  account,
+  publicClient,
+  validateTransaction: false, // Skip validation and gas estimation
+});
+Function Signature
+
+async function tradeCoin({
+  tradeParameters,
+  walletClient,
+  account,
+  publicClient,
+  validateTransaction = true,
+}: {
+  tradeParameters: TradeParameters;
+  walletClient: WalletClient;
+  account: Account;
+  publicClient: GenericPublicClient;
+  validateTransaction?: boolean;
+})
+Trade Parameters
+The TradeParameters interface supports the following options:
+
+
+type TradeParameters = {
+  sell: TradeCurrency; // Token to sell
+  buy: TradeCurrency; // Token to buy
+  amountIn: bigint; // Amount to sell (in token's smallest unit)
+  slippage?: number; // Slip...

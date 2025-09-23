@@ -69,8 +69,8 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
             {(() => {
               if (!connected) {
                 return (
-                  <button 
-                    onClick={openConnectModal} 
+                  <button
+                    onClick={openConnectModal}
                     type="button"
                     className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
                     data-testid="button-connect-wallet"
@@ -82,8 +82,8 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
 
               if (chain.unsupported) {
                 return (
-                  <button 
-                    onClick={openChainModal} 
+                  <button
+                    onClick={openChainModal}
                     type="button"
                     className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground hover:bg-destructive/90 h-10 px-4 py-2"
                     data-testid="button-wrong-network"
@@ -124,8 +124,8 @@ export default function WalletConnection({ onConnectionChange }: WalletConnectio
                     {chain.name}
                   </button>
 
-                  <button 
-                    onClick={openAccountModal} 
+                  <button
+                    onClick={openAccountModal}
                     type="button"
                     className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
                     data-testid="button-account-modal"

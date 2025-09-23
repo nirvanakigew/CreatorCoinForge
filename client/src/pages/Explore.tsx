@@ -35,7 +35,7 @@ export default function Explore() {
             ))
           ) : (
             coins.map((coin) => (
-              <Card key={coin.id} className="border-0 shadow-sm hover:shadow-md transition-shadow group cursor-pointer" onClick={() => { window.location.href = `/trade/${coin.contractAddress}`}}>
+              <Card key={coin.id} className="border-0 shadow-sm hover:shadow-md transition-shadow group cursor-pointer" onClick={() => { window.location.href = `/token/${coin.contractAddress}`}}>
                 <CardContent className="p-0">
                   {/* Image */}
                   <div className="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 relative overflow-hidden">

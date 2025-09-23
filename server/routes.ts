@@ -113,6 +113,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Creator Coin routes
+  // Get individual coin details
+  app.get('/api/coins/:contractAddress', async (req, res) => {
+    try {
+      const { contractAddress } = req.params;
+
+      // Find coin in database
+      const coin = await db.select().from(creatorCoins)
+        .where(eq(creatorCoins.contractAddress, contractAddress.toLowerCase()))
+        .limit(1);
+
+      if (coin.length === 0) {
+        return res.status(404).json({ error: 'Token not found' });
+      }
+
+      // Add some mock data for demonstration
+      const tokenData = {
+        ...coin[0],
+        priceChange24h: (Math.random() - 0.5) * 20, // Random price change -10% to +10%
+        volume24h: (Math.random() * 50000).toString(),
+        supply: coin[0].initialSupply || "1000000"
+      };
+
+      res.json(tokenData);
+    } catch (error) {
+      console.error('Error fetching coin details:', error);
+      res.status(500).json({ error: 'Failed to fetch coin details' });
+    }
+  });
+
   // Get all coins with pagination - fetch from blockchain and sync with in-memory storage
   app.get("/api/coins", async (req, res) => {
     try {
@@ -543,9 +572,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const notifications = db
         .select()
-        .from(schema.notifications)
-        .where(eq(schema.notifications.userId, userId))
-        .orderBy(desc(schema.notifications.createdAt))
+        .from(notifications)
+        .where(eq(notifications.userId, userId))
+        .orderBy(desc(notifications.createdAt))
         .all();
 
       res.json(notifications);
@@ -559,9 +588,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { notificationId } = req.params;
 
-      db.update(schema.notifications)
+      db.update(notifications)
         .set({ read: true })
-        .where(eq(schema.notifications.id, notificationId))
+        .where(eq(notifications.id, notificationId))
         .run();
 
       res.json({ success: true });
@@ -575,9 +604,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId } = req.params;
 
-      db.update(schema.notifications)
+      db.update(notifications)
         .set({ read: true })
-        .where(eq(schema.notifications.userId, userId))
+        .where(eq(notifications.userId, userId))
         .run();
 
       res.json({ success: true });
@@ -660,7 +689,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // For now, return a mock IPFS hash for demo purposes
       // In production, this would upload to actual IPFS (Web3.Storage, Pinata, etc.)
       const mockHash = `Qm${crypto.randomBytes(22).toString('base64').replace(/[+/]/g, '').slice(0, 44)}`;
-      
+
       res.json({
         success: true,
         uri: `ipfs://${mockHash}`,

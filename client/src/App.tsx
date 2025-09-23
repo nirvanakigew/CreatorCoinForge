@@ -13,6 +13,7 @@ import Activity from "@/pages/Activity";
 import Profile from "@/pages/Profile";
 import Coin from "@/pages/Coin";
 import Creators from "@/pages/Creators";
+import TokenDetails from "@/pages/TokenDetails"; // Import the new TokenDetails component
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -23,7 +24,8 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/explore" component={Explore} />
       <Route path="/create" component={Create} />
-      <Route path="/coin/:address" component={Coin} />
+      <Route path="/coin/:contractAddress" component={Coin} />
+      <Route path="/token/:contractAddress" component={TokenDetails} />
       <Route path="/trade/:contractAddress" component={Trade} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/search" component={Search} />

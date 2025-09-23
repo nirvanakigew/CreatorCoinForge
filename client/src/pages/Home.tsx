@@ -179,7 +179,7 @@ export default function Home() {
               </div>
             ) : (
               filteredCoins.map((coin) => (
-                <Card key={coin.id} className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => window.location.href = `/coin/${coin.contractAddress}`}>
+                <Card key={coin.id} className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => window.location.href = `/token/${coin.contractAddress}`}>
                   <CardHeader>
                     <div className="flex items-center space-x-4">
                       {coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? (

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAccount, useWalletClient, usePublicClient } from "wagmi";
 import Layout from "@/components/Layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { type CreatorCoin } from "@shared/schema";
 import { ipfsService } from "@/lib/ipfs";
+import { useZoraTradingService, type TradeResult } from "@/lib/zora-trading";
 import {
   Heart,
   MessageCircle,
@@ -21,6 +23,7 @@ import {
   ExternalLink,
   Copy,
   TrendingUp,
+  Wallet,
 } from "lucide-react";
 import Comments from "@/components/Comments";
 
@@ -31,20 +34,31 @@ export default function CoinDetails() {
   const [tradeAmount, setTradeAmount] = useState("");
   const [activeTab, setActiveTab] = useState<"buy" | "sell">("buy");
   const [commentsTab, setCommentsTab] = useState("comments");
+  const [isTrading, setIsTrading] = useState(false);
+  const [quoteAmount, setQuoteAmount] = useState("0");
   const { toast } = useToast();
+
+  // Wallet connectivity
+  const { address: userAddress, isConnected } = useAccount();
+  const { data: walletClient } = useWalletClient();
+  const publicClient = usePublicClient();
+
+  // Zora Trading Service
+  const zoraTradingService = useZoraTradingService(
+    walletClient,
+    publicClient,
+    userAddress ? { address: userAddress } : undefined
+  );
 
   // Fetch coin data with error handling
   const { data: coinData, isLoading: queryLoading, error: coinError, isError } = useQuery<CreatorCoin>({
     queryKey: [`/api/coins/${contractAddress}`],
     queryFn: async () => {
-      console.log(`Fetching coin data for: /api/coins/${contractAddress}`);
       const response = await fetch(`/api/coins/${contractAddress}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      const data = await response.json();
-      console.log("Received coin data:", data);
-      return data;
+      return await response.json();
     },
     enabled: !!contractAddress,
     retry: 3,
@@ -53,14 +67,10 @@ export default function CoinDetails() {
   });
 
   useEffect(() => {
-    console.log("Query state:", { coinData, queryLoading, coinError, isError, contractAddress });
-    
     if (coinData) {
-      console.log("Setting coin data:", coinData);
       setCoin(coinData);
       setLoading(false);
     } else if (isError && coinError) {
-      console.error("Query error:", coinError);
       // Provide fallback data when API fails
       const fallbackCoin: CreatorCoin = {
         id: contractAddress as string,
@@ -84,7 +94,7 @@ export default function CoinDetails() {
 
       toast({
         title: "Error Loading Data", 
-        description: `Failed to fetch coin information: ${coinError?.message || 'Unknown error'}`,
+        description: "Failed to fetch coin information. Showing placeholder data.",
         variant: "destructive",
       });
     } else {
@@ -100,13 +110,105 @@ export default function CoinDetails() {
     });
   };
 
-  const handleTrade = () => {
-    toast({
-      title: `${activeTab === 'buy' ? 'Buy' : 'Sell'} order placed`,
-      description: `${activeTab === 'buy' ? 'Buying' : 'Selling'} ${tradeAmount} ETH worth of ${coin?.symbol}`,
-    });
-    setTradeAmount("");
+  // Trading mutation
+  const tradeMutation = useMutation({
+    mutationFn: async ({ amount, type }: { amount: string; type: "buy" | "sell" }) => {
+      if (!zoraTradingService || !contractAddress) {
+        throw new Error("Trading service not available");
+      }
+
+      if (type === "buy") {
+        return await zoraTradingService.buyCreatorCoinWithETH(contractAddress as `0x${string}`, amount);
+      } else {
+        return await zoraTradingService.sellCreatorCoinForETH(contractAddress as `0x${string}`, amount);
+      }
+    },
+    onSuccess: (result: TradeResult) => {
+      if (result.success) {
+        toast({
+          title: "Trade Successful!",
+          description: `Transaction hash: ${result.hash.slice(0, 10)}...`,
+          variant: "default",
+        });
+        setTradeAmount("");
+        setQuoteAmount("0");
+      } else {
+        toast({
+          title: "Trade Failed",
+          description: result.error || "Unknown error occurred",
+          variant: "destructive",
+        });
+      }
+      setIsTrading(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Trade Error",
+        description: error.message,
+        variant: "destructive",
+      });
+      setIsTrading(false);
+    }
+  });
+
+  const handleTrade = async () => {
+    if (!isConnected) {
+      toast({
+        title: "Wallet Not Connected",
+        description: "Please connect your wallet to trade",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!tradeAmount || parseFloat(tradeAmount) <= 0) {
+      toast({
+        title: "Invalid Amount",
+        description: "Please enter a valid trade amount",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsTrading(true);
+    tradeMutation.mutate({ amount: tradeAmount, type: activeTab });
   };
+
+  // Get trading quote when amount changes
+  useEffect(() => {
+    const getQuote = async () => {
+      if (!zoraTradingService || !tradeAmount || !contractAddress) {
+        setQuoteAmount("0");
+        return;
+      }
+
+      try {
+        if (activeTab === "buy") {
+          const quote = await zoraTradingService.getETHToTokenQuote(
+            contractAddress as `0x${string}`,
+            tradeAmount
+          );
+          if (quote) {
+            setQuoteAmount(zoraTradingService.formatToken(quote.amountOut));
+          }
+        } else {
+          const quote = await zoraTradingService.getTokenToETHQuote(
+            contractAddress as `0x${string}`,
+            tradeAmount
+          );
+          if (quote) {
+            setQuoteAmount(zoraTradingService.formatETH(quote.amountOut));
+          }
+        }
+      } catch (error) {
+        console.error("Error getting quote:", error);
+        setQuoteAmount("0");
+      }
+    };
+
+    const timeoutId = setTimeout(getQuote, 500); // Debounce
+    return () => clearTimeout(timeoutId);
+  }, [tradeAmount, activeTab, zoraTradingService, contractAddress]);
 
   if (loading || !coin) {
     return (
@@ -286,8 +388,8 @@ export default function CoinDetails() {
                 <div>
                   <label className="text-sm text-gray-600 mb-2 block">You'll receive</label>
                   <div className="bg-gray-50 rounded-lg p-3 flex items-center justify-between">
-                    <span className="text-lg font-medium">{estimatedReceive}</span>
-                    <span className="text-sm text-gray-500">{coin.symbol}</span>
+                    <span className="text-lg font-medium">{quoteAmount}</span>
+                    <span className="text-sm text-gray-500">{activeTab === "buy" ? coin.symbol : "ETH"}</span>
                   </div>
                 </div>
 
@@ -320,8 +422,7 @@ export default function CoinDetails() {
                 <div>
                   <label className="text-sm text-gray-600 mb-2 block">You'll receive</label>
                   <div className="bg-gray-50 rounded-lg p-3 flex items-center justify-between">
-                    <span className="text-lg font-medium">
-                      {tradeAmount ? (parseFloat(tradeAmount) * currentPrice).toFixed(4) : "0.0000"}
+                    <span className="text-lg font-medium">{quoteAmount}
                     </span>
                     <span className="text-sm text-gray-500">ETH</span>
                   </div>

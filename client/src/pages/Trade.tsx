@@ -34,18 +34,33 @@ export default function CoinDetails() {
   const { toast } = useToast();
 
   // Fetch coin data with error handling
-  const { data: coinData, isLoading: queryLoading, error: coinError } = useQuery<CreatorCoin>({
-    queryKey: ["/api/coins", contractAddress],
+  const { data: coinData, isLoading: queryLoading, error: coinError, isError } = useQuery<CreatorCoin>({
+    queryKey: [`/api/coins/${contractAddress}`],
+    queryFn: async () => {
+      console.log(`Fetching coin data for: /api/coins/${contractAddress}`);
+      const response = await fetch(`/api/coins/${contractAddress}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      console.log("Received coin data:", data);
+      return data;
+    },
     enabled: !!contractAddress,
-    retry: 2,
-    retryDelay: 1000,
+    retry: 3,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    staleTime: 30000,
   });
 
   useEffect(() => {
+    console.log("Query state:", { coinData, queryLoading, coinError, isError, contractAddress });
+    
     if (coinData) {
+      console.log("Setting coin data:", coinData);
       setCoin(coinData);
       setLoading(false);
-    } else if (coinError) {
+    } else if (isError && coinError) {
+      console.error("Query error:", coinError);
       // Provide fallback data when API fails
       const fallbackCoin: CreatorCoin = {
         id: contractAddress as string,
@@ -69,13 +84,13 @@ export default function CoinDetails() {
 
       toast({
         title: "Error Loading Data", 
-        description: "Failed to fetch coin information. Showing placeholder data.",
+        description: `Failed to fetch coin information: ${coinError?.message || 'Unknown error'}`,
         variant: "destructive",
       });
     } else {
       setLoading(queryLoading);
     }
-  }, [coinData, coinError, queryLoading, contractAddress, toast]);
+  }, [coinData, coinError, isError, queryLoading, contractAddress, toast]);
 
   const handleCopyAddress = (address: string) => {
     navigator.clipboard.writeText(address);

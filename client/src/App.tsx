@@ -27,9 +27,6 @@ function AppRouter() {
       <Route path="/coin/:contractAddress" component={Coin} />
       <Route path="/token/:contractAddress" component={CoinDetails} />
       <Route path="/trade/:address" component={Trade} />
-      <Route path="/token/:address">
-        {(params) => <Redirect to={`/trade/${params.address}`} />}
-      </Route>
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/search" component={Search} />
       <Route path="/activity" component={Activity} />

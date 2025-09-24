@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useAccount, useWalletClient, usePublicClient } from "wagmi";
+import { queryClient } from "@/lib/queryClient";
+import { useAccount, useWalletClient, usePublicClient, useBalance } from "wagmi";
 import Layout from "@/components/Layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import {
   ExternalLink,
   Copy,
   TrendingUp,
+  TrendingDown,
   Wallet,
 } from "lucide-react";
 import Comments from "@/components/Comments";
@@ -42,6 +44,18 @@ export default function CoinDetails() {
   const { address: userAddress, isConnected } = useAccount();
   const { data: walletClient } = useWalletClient();
   const publicClient = usePublicClient();
+
+  // Balance queries
+  const { data: ethBalance, refetch: refetchEthBalance } = useBalance({
+    address: userAddress,
+    query: { enabled: !!userAddress && isConnected }
+  });
+  
+  const { data: tokenBalance, refetch: refetchTokenBalance } = useBalance({
+    address: userAddress,
+    token: contractAddress as `0x${string}`,
+    query: { enabled: !!userAddress && isConnected && !!contractAddress }
+  });
 
   // Zora Trading Service
   const zoraTradingService = useZoraTradingService(
@@ -123,11 +137,45 @@ export default function CoinDetails() {
         return await zoraTradingService.sellCreatorCoinForETH(contractAddress as `0x${string}`, amount);
       }
     },
-    onSuccess: (result: TradeResult) => {
+    onSuccess: async (result: TradeResult) => {
       if (result.success) {
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: [`/api/coins/${contractAddress}`] });
+        queryClient.invalidateQueries({ queryKey: ["/api/coins"] });
+        
+        // Refresh balances
+        refetchEthBalance();
+        refetchTokenBalance();
+        
+        // Get chain-aware explorer URL
+        const getExplorerUrl = (chainId: number, hash: string) => {
+          switch (chainId) {
+            case 8453: // Base mainnet
+              return `https://basescan.org/tx/${hash}`;
+            case 84532: // Base Sepolia
+              return `https://sepolia.basescan.org/tx/${hash}`;
+            default:
+              return `https://basescan.org/tx/${hash}`;
+          }
+        };
+        
+        const chainId = await publicClient?.getChainId() || 8453;
+        const explorerUrl = getExplorerUrl(chainId, result.hash);
         toast({
           title: "Trade Successful!",
-          description: `Transaction hash: ${result.hash.slice(0, 10)}...`,
+          description: (
+            <div className="space-y-1">
+              <div>Transaction confirmed</div>
+              <a 
+                href={explorerUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-blue-500 hover:text-blue-600 underline text-xs"
+              >
+                View on explorer →
+              </a>
+            </div>
+          ),
           variant: "default",
         });
         setTradeAmount("");
@@ -386,20 +434,33 @@ export default function CoinDetails() {
                 </div>
 
                 <div>
-                  <label className="text-sm text-gray-600 mb-2 block">You'll receive</label>
+                  <label className="text-sm text-gray-600 mb-2 block">You'll receive (estimate)</label>
                   <div className="bg-gray-50 rounded-lg p-3 flex items-center justify-between">
                     <span className="text-lg font-medium">{quoteAmount}</span>
                     <span className="text-sm text-gray-500">{activeTab === "buy" ? coin.symbol : "ETH"}</span>
+                  </div>
+                  <div className="text-xs text-gray-400 mt-1">
+                    * Estimates may vary from actual execution price
                   </div>
                 </div>
 
                 <Button
                   className="w-full bg-green-600 hover:bg-green-700 text-white"
                   onClick={handleTrade}
-                  disabled={!tradeAmount}
+                  disabled={!tradeAmount || isTrading || !isConnected}
+                  data-testid="button-buy"
                 >
-                  <DollarSign className="w-4 h-4 mr-2" />
-                  Buy {coin.symbol}
+                  {isTrading ? (
+                    <>
+                      <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <DollarSign className="w-4 h-4 mr-2" />
+                      {isConnected ? `Buy ${coin.symbol}` : "Connect Wallet"}
+                    </>
+                  )}
                 </Button>
               </TabsContent>
 
@@ -420,28 +481,52 @@ export default function CoinDetails() {
                 </div>
 
                 <div>
-                  <label className="text-sm text-gray-600 mb-2 block">You'll receive</label>
+                  <label className="text-sm text-gray-600 mb-2 block">You'll receive (estimate)</label>
                   <div className="bg-gray-50 rounded-lg p-3 flex items-center justify-between">
                     <span className="text-lg font-medium">{quoteAmount}
                     </span>
                     <span className="text-sm text-gray-500">ETH</span>
+                  </div>
+                  <div className="text-xs text-gray-400 mt-1">
+                    * Estimates may vary from actual execution price
                   </div>
                 </div>
 
                 <Button
                   className="w-full bg-red-600 hover:bg-red-700 text-white"
                   onClick={handleTrade}
-                  disabled={!tradeAmount}
+                  disabled={!tradeAmount || isTrading || !isConnected}
+                  data-testid="button-sell"
                 >
-                  Sell {coin.symbol}
+                  {isTrading ? (
+                    <>
+                      <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <TrendingDown className="w-4 h-4 mr-2" />
+                      {isConnected ? `Sell ${coin.symbol}` : "Connect Wallet"}
+                    </>
+                  )}
                 </Button>
               </TabsContent>
             </Tabs>
 
             {/* Balance Info */}
             <div className="text-center text-sm text-gray-500 mb-6">
-              <div>Your balance: 0.0 ETH</div>
-              <div>Your {coin.symbol}: 0</div>
+              <div>
+                Your balance: {ethBalance ? 
+                  `${parseFloat(ethBalance.formatted).toFixed(4)} ETH` : 
+                  (isConnected ? "Loading..." : "Connect wallet")
+                }
+              </div>
+              <div>
+                Your {coin.symbol}: {tokenBalance ? 
+                  `${parseFloat(tokenBalance.formatted).toFixed(2)}` : 
+                  (isConnected ? "0" : "Connect wallet")
+                }
+              </div>
             </div>
 
             {/* Tabs for Comments/Holders/Activity/Details */}

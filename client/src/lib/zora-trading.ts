@@ -105,13 +105,26 @@ export class ZoraTradingService {
     slippage: number = 0.15
   ): Promise<TradeResult> {
     try {
+      // First check if we're on a supported chain
+      const chainId = await this.config.publicClient.getChainId();
+      console.log("Current chain ID:", chainId);
+      
+      // Check if Zora SDK supports this chain
+      if (chainId !== 8453 && chainId !== 84532) { // Base mainnet and sepolia
+        throw new Error(`Zora SDK may not support chain ${chainId}`);
+      }
+
+      // Get token decimals for proper parsing
+      const tokenDecimals = await this.getTokenDecimals(creatorCoinAddress);
+      const amountIn = parseUnits(tokenAmount, tokenDecimals);
+
       const receipt = await tradeCoin({
         sell: {
           type: "erc20",
           address: creatorCoinAddress,
         },
         buy: { type: "eth" },
-        amountIn: parseEther(tokenAmount),
+        amountIn,
         slippage,
         sender: this.config.account,
         walletClient: this.config.walletClient,
@@ -120,14 +133,14 @@ export class ZoraTradingService {
 
       return {
         hash: receipt.hash,
-        amountIn: parseEther(tokenAmount),
+        amountIn,
         amountOut: BigInt(0), // Will be filled from logs
         success: true,
       };
     } catch (error: any) {
       return {
         hash: "",
-        amountIn: parseEther(tokenAmount),
+        amountIn: parseUnits(tokenAmount, 18), // Default to 18 decimals on error
         amountOut: BigInt(0),
         success: false,
         error: error.message,
@@ -166,14 +179,14 @@ export class ZoraTradingService {
 
       return {
         hash: receipt.hash,
-        amountIn: BigInt(parseFloat(usdcAmount) * 10 ** 6),
+        amountIn: parseUnits(usdcAmount, 6),
         amountOut: BigInt(0),
         success: true,
       };
     } catch (error: any) {
       return {
         hash: "",
-        amountIn: BigInt(parseFloat(usdcAmount) * 10 ** 6),
+        amountIn: parseUnits(usdcAmount, 6),
         amountOut: BigInt(0),
         success: false,
         error: error.message,
@@ -182,7 +195,7 @@ export class ZoraTradingService {
   }
 
   /**
-   * Get trading quote for ETH to Creator Coin
+   * Get trading quote for ETH to Creator Coin using real market data
    */
   async getETHToTokenQuote(
     creatorCoinAddress: Address,
@@ -191,16 +204,47 @@ export class ZoraTradingService {
   ): Promise<TradeQuote | null> {
     try {
       const chainId = await this.config.publicClient.getChainId();
-      console.log("Getting quote for chain:", chainId);
       
       // Check if this token is supported by Zora
       const isSupported = await this.isTokenSupported(creatorCoinAddress);
-      console.log("Token supported by Zora:", isSupported);
       
-      // For now, we'll use estimated quotes since Zora SDK might not have
-      // quote functionality for custom ERC20s on testnets
       const amountIn = parseEther(ethAmount);
-      const estimatedAmountOut = amountIn * BigInt(1000); // Rough 1:1000 ratio
+      
+      if (isSupported) {
+        // Try to get real quote from Zora coin data
+        const coinData = await getCoin({
+          address: creatorCoinAddress,
+          chain: chainId,
+        });
+        
+        if (coinData.data?.zora20Token) {
+          const token = coinData.data.zora20Token;
+          // Use real supply and market data for calculation
+          const totalSupply = BigInt(token.totalSupply || "1000000000000000000000000");
+          const currentPrice = token.marketCap ? 
+            BigInt(token.marketCap) / totalSupply : 
+            BigInt("1000000000000000"); // Fallback price
+          
+          const estimatedAmountOut = (amountIn * (10n ** 18n)) / currentPrice;
+          
+          return {
+            amountIn,
+            amountOut: estimatedAmountOut,
+            slippage,
+            fees: {
+              platform: amountIn * BigInt(100) / BigInt(10000), // 1%
+              creator: amountIn * BigInt(200) / BigInt(10000), // 2%
+            },
+            priceImpact: this.calculatePriceImpact(amountIn, estimatedAmountOut, Number(formatEther(currentPrice))),
+          };
+        }
+      }
+      
+      // Fallback to simplified calculation for non-Zora tokens
+      // Use a more conservative estimate based on token contract data
+      const tokenDecimals = await this.getTokenDecimals(creatorCoinAddress);
+      const basePrice = parseUnits("0.001", 18); // 0.001 ETH per token as base
+      const estimatedAmountOut = (amountIn * (10n ** BigInt(tokenDecimals))) / basePrice;
       
       return {
         amountIn,
@@ -210,7 +254,7 @@ export class ZoraTradingService {
           platform: amountIn * BigInt(100) / BigInt(10000), // 1%
           creator: amountIn * BigInt(200) / BigInt(10000), // 2%
         },
-        priceImpact: 0.5, // Estimated 0.5% price impact
+        priceImpact: 1.0, // Higher impact for non-Zora tokens
       };
     } catch (error) {
       console.error("Error getting quote:", error);
@@ -219,7 +263,7 @@ export class ZoraTradingService {
   }
 
   /**
-   * Get trading quote for Creator Coin to ETH
+   * Get trading quote for Creator Coin to ETH using real market data
    */
   async getTokenToETHQuote(
     creatorCoinAddress: Address,
@@ -227,8 +271,46 @@ export class ZoraTradingService {
     slippage: number = 0.15
   ): Promise<TradeQuote | null> {
     try {
-      const amountIn = parseEther(tokenAmount);
-      const estimatedAmountOut = amountIn / BigInt(1000); // Rough 1000:1 ratio
+      const chainId = await this.config.publicClient.getChainId();
+      const tokenDecimals = await this.getTokenDecimals(creatorCoinAddress);
+      const amountIn = parseUnits(tokenAmount, tokenDecimals);
+      
+      // Check if this token is supported by Zora
+      const isSupported = await this.isTokenSupported(creatorCoinAddress);
+      
+      if (isSupported) {
+        // Try to get real quote from Zora coin data
+        const coinData = await getCoin({
+          address: creatorCoinAddress,
+          chain: chainId,
+        });
+        
+        if (coinData.data?.zora20Token) {
+          const token = coinData.data.zora20Token;
+          // Use real supply and market data for calculation
+          const totalSupply = BigInt(token.totalSupply || "1000000000000000000000000");
+          const currentPrice = token.marketCap ? 
+            BigInt(token.marketCap) / totalSupply : 
+            BigInt("1000000000000000"); // Fallback price
+          
+          const estimatedAmountOut = (amountIn * currentPrice) / (10n ** BigInt(tokenDecimals));
+          
+          return {
+            amountIn,
+            amountOut: estimatedAmountOut,
+            slippage,
+            fees: {
+              platform: estimatedAmountOut * BigInt(100) / BigInt(10000), // 1%
+              creator: estimatedAmountOut * BigInt(200) / BigInt(10000), // 2%
+            },
+            priceImpact: this.calculatePriceImpact(amountIn, estimatedAmountOut, Number(formatEther(currentPrice))),
+          };
+        }
+      }
+      
+      // Fallback calculation for non-Zora tokens
+      const basePrice = parseUnits("0.001", 18); // 0.001 ETH per token
+      const estimatedAmountOut = (amountIn * basePrice) / (10n ** BigInt(tokenDecimals));
       
       return {
         amountIn,
@@ -238,7 +320,7 @@ export class ZoraTradingService {
           platform: estimatedAmountOut * BigInt(100) / BigInt(10000), // 1%
           creator: estimatedAmountOut * BigInt(200) / BigInt(10000), // 2%
         },
-        priceImpact: 0.5,
+        priceImpact: 1.0, // Higher impact for non-Zora tokens
       };
     } catch (error) {
       console.error("Error getting quote:", error);
@@ -333,6 +415,31 @@ export class ZoraTradingService {
    */
   async getCurrentChainId(): Promise<number> {
     return await this.config.publicClient.getChainId();
+  }
+
+  /**
+   * Get token decimals from contract
+   */
+  async getTokenDecimals(tokenAddress: Address): Promise<number> {
+    try {
+      const decimals = await this.config.publicClient.readContract({
+        address: tokenAddress,
+        abi: [
+          {
+            name: 'decimals',
+            type: 'function',
+            stateMutability: 'view',
+            inputs: [],
+            outputs: [{ type: 'uint8' }],
+          },
+        ],
+        functionName: 'decimals',
+      });
+      return Number(decimals);
+    } catch (error) {
+      console.error("Error getting token decimals:", error);
+      return 18; // Default to 18 decimals
+    }
   }
 
   /**

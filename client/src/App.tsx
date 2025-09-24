@@ -13,7 +13,7 @@ import Activity from "@/pages/Activity";
 import Profile from "@/pages/Profile";
 import Coin from "@/pages/Coin";
 import Creators from "@/pages/Creators";
-import TokenDetails from "@/pages/TokenDetails"; // Import the new TokenDetails component
+import CoinDetails from "@/pages/CoinDetails";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -25,7 +25,7 @@ function AppRouter() {
       <Route path="/explore" component={Explore} />
       <Route path="/create" component={Create} />
       <Route path="/coin/:contractAddress" component={Coin} />
-      <Route path="/token/:contractAddress" component={TokenDetails} />
+      <Route path="/token/:contractAddress" component={CoinDetails} />
       <Route path="/trade/:address" component={Trade} />
       <Route path="/token/:address">
         {(params) => <Redirect to={`/trade/${params.address}`} />}

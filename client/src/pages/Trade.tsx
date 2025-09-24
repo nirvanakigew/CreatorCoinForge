@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -12,20 +11,20 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { type CreatorCoin } from "@shared/schema";
 import { ipfsService } from "@/lib/ipfs";
-import { 
-  Heart, 
-  MessageCircle, 
-  Share, 
-  ImageIcon, 
+import {
+  Heart,
+  MessageCircle,
+  Share,
+  ImageIcon,
   DollarSign,
   ArrowUpDown,
   ExternalLink,
   Copy,
-  TrendingUp
+  TrendingUp,
 } from "lucide-react";
 import Comments from "@/components/Comments";
 
-export default function Trade() {
+export default function CoinDetails() {
   const { address: contractAddress } = useParams();
   const [coin, setCoin] = useState<CreatorCoin | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,7 +51,7 @@ export default function Trade() {
         id: contractAddress as string,
         contractAddress: contractAddress as string,
         name: "Loading...",
-        symbol: "...", 
+        symbol: "...",
         creatorAddress: "0x0000000000000000000000000000000000000000",
         description: "Loading coin data...",
         mediaURI: "ipfs://placeholder",
@@ -63,11 +62,11 @@ export default function Trade() {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         creatorFeeBps: 200,
-        volume24h: "100"
+        volume24h: "100",
       };
       setCoin(fallbackCoin);
       setLoading(false);
-      
+
       toast({
         title: "Loading Data",
         description: "Fetching coin information, please wait...",
@@ -126,7 +125,7 @@ export default function Trade() {
             {/* Main Image */}
             <div className="relative">
               {coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? (
-                <img 
+                <img
                   src={ipfsService.getGatewayUrl(coin.mediaURI)}
                   alt={coin.name}
                   className="w-full aspect-square rounded-lg object-cover shadow-lg"
@@ -137,7 +136,7 @@ export default function Trade() {
                 </div>
               )}
             </div>
-            
+
             {/* Action Icons */}
             <div className="flex items-center justify-center space-x-6 mt-6">
               <Button variant="ghost" size="sm" className="text-gray-500 hover:text-red-500">
@@ -149,9 +148,9 @@ export default function Trade() {
               <Button variant="ghost" size="sm" className="text-gray-500 hover:text-green-500">
                 <Share className="w-5 h-5" />
               </Button>
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 className="text-gray-500 hover:text-purple-500"
                 onClick={() => window.open(`https://sepolia-explorer.base.org/address/${coin.contractAddress}`, '_blank')}
               >
@@ -174,7 +173,7 @@ export default function Trade() {
                 </Avatar>
                 <div>
                   <div className="text-sm text-gray-500">Creator</div>
-                  <div 
+                  <div
                     className="font-medium text-gray-900 cursor-pointer hover:text-blue-600"
                     onClick={() => handleCopyAddress(coin.creatorAddress)}
                   >
@@ -196,7 +195,7 @@ export default function Trade() {
                 </Badge>
                 <div className="flex items-center space-x-1 text-green-600">
                   <TrendingUp className="w-4 h-4" />
-                  <span className="text-sm font-medium">+{(Math.random() * 20).toFixed(1)}%</span>
+                  <span className="text-sm font-medium">+{ (Math.random() * 20).toFixed(1)}%</span>
                 </div>
               </div>
             </div>
@@ -207,8 +206,8 @@ export default function Trade() {
                 <div>
                   <div className="text-xs text-gray-500 mb-1">Market Cap</div>
                   <div className="font-semibold">
-                    {coin.marketCap && parseFloat(coin.marketCap) > 0 
-                      ? `$${(parseFloat(coin.marketCap) / 1000).toFixed(1)}K` 
+                    {coin.marketCap && parseFloat(coin.marketCap) > 0
+                      ? `$${(parseFloat(coin.marketCap) / 1000).toFixed(1)}K`
                       : '$0'
                     }
                   </div>
@@ -234,7 +233,7 @@ export default function Trade() {
                 <TabsTrigger value="buy" className="text-sm">Buy</TabsTrigger>
                 <TabsTrigger value="sell" className="text-sm">Sell</TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="buy" className="space-y-4">
                 <div>
                   <label className="text-sm text-gray-600 mb-2 block">Amount (ETH)</label>
@@ -247,7 +246,7 @@ export default function Trade() {
                     className="text-lg"
                   />
                 </div>
-                
+
                 {/* Quick Buy Buttons */}
                 <div className="grid grid-cols-4 gap-2">
                   {quickBuyAmounts.map((amount) => (
@@ -275,7 +274,7 @@ export default function Trade() {
                   </div>
                 </div>
 
-                <Button 
+                <Button
                   className="w-full bg-green-600 hover:bg-green-700 text-white"
                   onClick={handleTrade}
                   disabled={!tradeAmount}
@@ -311,7 +310,7 @@ export default function Trade() {
                   </div>
                 </div>
 
-                <Button 
+                <Button
                   className="w-full bg-red-600 hover:bg-red-700 text-white"
                   onClick={handleTrade}
                   disabled={!tradeAmount}
@@ -373,7 +372,7 @@ export default function Trade() {
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between">
                     <span className="text-gray-500">Contract</span>
-                    <span 
+                    <span
                       className="font-mono text-xs cursor-pointer hover:text-blue-600"
                       onClick={() => handleCopyAddress(coin.contractAddress)}
                     >
@@ -387,8 +386,8 @@ export default function Trade() {
                   <div className="flex justify-between">
                     <span className="text-gray-500">Total Supply</span>
                     <span>
-                      {coin.initialSupply && !isNaN(parseFloat(coin.initialSupply)) 
-                        ? parseFloat(coin.initialSupply).toLocaleString() 
+                      {coin.initialSupply && !isNaN(parseFloat(coin.initialSupply))
+                        ? parseFloat(coin.initialSupply).toLocaleString()
                         : '1,000,000'}
                     </span>
                   </div>

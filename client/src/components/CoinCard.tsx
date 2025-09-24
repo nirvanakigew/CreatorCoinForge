@@ -174,7 +174,7 @@ export default function CoinCard({ coin, className = "" }: CoinCardProps) {
           <div className="flex gap-2">
             <Button
               size="sm"
-              className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90 text-xs sm:text-sm"
+              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 text-xs sm:text-sm"
               onClick={(e) => {
                 e.stopPropagation();
                 window.location.href = `/trade/${coin.contractAddress}`;

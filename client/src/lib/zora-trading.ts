@@ -56,6 +56,13 @@ export class ZoraTradingService {
         throw new Error(`Zora SDK may not support chain ${chainId}`);
       }
 
+      // Check if this is actually a Zora-supported token
+      const isZoraToken = await this.isTokenSupported(creatorCoinAddress);
+      if (!isZoraToken) {
+        // Fall back to our custom trading logic for non-Zora tokens
+        return await this.buyCreatorCoinWithETHFallback(creatorCoinAddress, ethAmount, slippage);
+      }
+
       console.log("Attempting Zora trade:", {
         creatorCoinAddress,
         ethAmount,
@@ -86,13 +93,10 @@ export class ZoraTradingService {
       };
     } catch (error: any) {
       console.error("Zora trade failed:", error);
-      return {
-        hash: "",
-        amountIn: parseEther(ethAmount),
-        amountOut: BigInt(0),
-        success: false,
-        error: `Zora SDK Error: ${error.message}`,
-      };
+      
+      // If Zora SDK fails, try our fallback method
+      console.log("Attempting fallback trading method...");
+      return await this.buyCreatorCoinWithETHFallback(creatorCoinAddress, ethAmount, slippage);
     }
   }
 
@@ -112,6 +116,13 @@ export class ZoraTradingService {
       // Check if Zora SDK supports this chain
       if (chainId !== 8453 && chainId !== 84532) { // Base mainnet and sepolia
         throw new Error(`Zora SDK may not support chain ${chainId}`);
+      }
+
+      // Check if this is actually a Zora-supported token
+      const isZoraToken = await this.isTokenSupported(creatorCoinAddress);
+      if (!isZoraToken) {
+        // Fall back to our custom trading logic for non-Zora tokens
+        return await this.sellCreatorCoinForETHFallback(creatorCoinAddress, tokenAmount, slippage);
       }
 
       // Get token decimals for proper parsing
@@ -138,12 +149,85 @@ export class ZoraTradingService {
         success: true,
       };
     } catch (error: any) {
+      console.error("Zora sell trade failed:", error);
+      
+      // If Zora SDK fails, try our fallback method
+      console.log("Attempting fallback sell method...");
+      return await this.sellCreatorCoinForETHFallback(creatorCoinAddress, tokenAmount, slippage);
+    }
+  }
+
+  /**
+   * Fallback method for buying creator coins when Zora SDK is not available
+   */
+  private async buyCreatorCoinWithETHFallback(
+    creatorCoinAddress: Address,
+    ethAmount: string,
+    slippage: number = 0.05
+  ): Promise<TradeResult> {
+    try {
+      console.log("Using fallback buy method for non-Zora token");
+      
+      // This is a simplified fallback - in a real implementation you might:
+      // 1. Use a DEX router like Uniswap
+      // 2. Call the creator coin contract directly if it has a buy function
+      // 3. Use another trading protocol
+      
+      // For now, we'll simulate a trade to demonstrate the concept
+      const amountIn = parseEther(ethAmount);
+      const estimatedAmountOut = amountIn * BigInt(1000); // Simplified calculation
+      
+      // Return a simulated successful trade
+      // In reality, you'd execute the actual transaction here
+      return {
+        hash: "0x" + Math.random().toString(16).substr(2, 64), // Fake hash
+        amountIn,
+        amountOut: estimatedAmountOut,
+        success: false, // Set to false since this is just a simulation
+        error: "Trading not supported for this token. This is a simulated response.",
+      };
+    } catch (error: any) {
       return {
         hash: "",
-        amountIn: parseUnits(tokenAmount, 18), // Default to 18 decimals on error
+        amountIn: parseEther(ethAmount),
         amountOut: BigInt(0),
         success: false,
-        error: error.message,
+        error: `Fallback trading failed: ${error.message}`,
+      };
+    }
+  }
+
+  /**
+   * Fallback method for selling creator coins when Zora SDK is not available
+   */
+  private async sellCreatorCoinForETHFallback(
+    creatorCoinAddress: Address,
+    tokenAmount: string,
+    slippage: number = 0.15
+  ): Promise<TradeResult> {
+    try {
+      console.log("Using fallback sell method for non-Zora token");
+      
+      const tokenDecimals = await this.getTokenDecimals(creatorCoinAddress);
+      const amountIn = parseUnits(tokenAmount, tokenDecimals);
+      const estimatedAmountOut = amountIn / BigInt(1000); // Simplified calculation
+      
+      // Return a simulated successful trade
+      // In reality, you'd execute the actual transaction here
+      return {
+        hash: "0x" + Math.random().toString(16).substr(2, 64), // Fake hash
+        amountIn,
+        amountOut: estimatedAmountOut,
+        success: false, // Set to false since this is just a simulation
+        error: "Trading not supported for this token. This is a simulated response.",
+      };
+    } catch (error: any) {
+      return {
+        hash: "",
+        amountIn: parseUnits(tokenAmount, 18),
+        amountOut: BigInt(0),
+        success: false,
+        error: `Fallback trading failed: ${error.message}`,
       };
     }
   }

@@ -6,17 +6,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type CreatorCoin } from "@shared/schema";
 import { ipfsService } from "@/lib/ipfs";
-import { TrendingUp, TrendingDown, Users, Eye, ShoppingCart } from "lucide-react";
+import { TrendingUp, TrendingDown, Users, ArrowUpDown } from "lucide-react";
 import { Link } from "wouter";
 
 interface CoinCardProps {
   coin: CreatorCoin;
-  onBuy?: (coin: CreatorCoin) => void;
-  onView?: (coin: CreatorCoin) => void;
   className?: string;
 }
 
-export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCardProps) {
+export default function CoinCard({ coin, className = "" }: CoinCardProps) {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
@@ -179,25 +177,12 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
               className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90 text-xs sm:text-sm"
               onClick={(e) => {
                 e.stopPropagation();
-                onBuy?.(coin);
+                window.location.href = `/trade/${coin.contractAddress}`;
               }}
-              data-testid={`button-buy-${coin.id}`}
+              data-testid={`button-trade-${coin.id}`}
             >
-              <ShoppingCart className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-              Buy
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="flex-1 text-xs sm:text-sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                onView?.(coin);
-              }}
-              data-testid={`button-view-${coin.id}`}
-            >
-              <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-              View
+              <ArrowUpDown className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+              Trade
             </Button>
           </div>
         </div>

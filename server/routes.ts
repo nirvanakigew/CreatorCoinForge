@@ -596,46 +596,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { coinId } = req.params;
       // Fetch comments from database with user info and replies
-      const mockComments = [
-        {
-          id: '1',
-          content: 'This coin looks promising! 🚀',
-          userId: 'user1',
-          coinId,
-          createdAt: new Date(Date.now() - 3600000).toISOString(),
-          updatedAt: new Date(Date.now() - 3600000).toISOString(),
-          user: {
-            id: 'user1',
-            address: '0x1111111111111111111111111111111111111111',
-            username: 'CryptoFan',
-            followersCount: 125,
-            followingCount: 89,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          },
-          replies: [
-            {
-              id: '2',
-              content: 'I agree! The fundamentals are strong.',
-              userId: 'user2',
-              coinId,
-              parentId: '1',
-              createdAt: new Date(Date.now() - 1800000).toISOString(),
-              updatedAt: new Date(Date.now() - 1800000).toISOString(),
-              user: {
-                id: 'user2',
-                address: '0x2222222222222222222222222222222222222222',
-                username: 'Investor',
-                followersCount: 234,
-                followingCount: 156,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-              },
-              replies: []
-            }
-          ]
-        }
-      ];
+      const mockComments = [];
       res.json(mockComments);
     } catch (error) {
       console.error('Error fetching comments:', error);

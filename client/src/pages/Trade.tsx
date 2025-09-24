@@ -34,7 +34,7 @@ export default function CoinDetails() {
   const { toast } = useToast();
 
   // Fetch coin data with error handling
-  const { data: coinData, error: coinError } = useQuery<CreatorCoin>({
+  const { data: coinData, isLoading: queryLoading, error: coinError } = useQuery<CreatorCoin>({
     queryKey: ["/api/coins", contractAddress],
     enabled: !!contractAddress,
     retry: 2,
@@ -59,8 +59,8 @@ export default function CoinDetails() {
         currentPrice: "0.001",
         marketCap: "1000",
         holders: 1,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
         creatorFeeBps: 200,
         volume24h: "100",
       };
@@ -68,12 +68,14 @@ export default function CoinDetails() {
       setLoading(false);
 
       toast({
-        title: "Loading Data",
-        description: "Fetching coin information, please wait...",
-        variant: "default",
+        title: "Error Loading Data", 
+        description: "Failed to fetch coin information. Showing placeholder data.",
+        variant: "destructive",
       });
+    } else {
+      setLoading(queryLoading);
     }
-  }, [coinData, coinError, contractAddress, toast]);
+  }, [coinData, coinError, queryLoading, contractAddress, toast]);
 
   const handleCopyAddress = (address: string) => {
     navigator.clipboard.writeText(address);

@@ -20,7 +20,7 @@ export default function CoinCard({ coin, onBuy, onView, className = "" }: CoinCa
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
-  const gatewayUrl = coin.mediaURI ? ipfsService.getGatewayUrl(coin.mediaURI) : null;
+  const gatewayUrl = coin.mediaURI && coin.mediaURI !== 'ipfs://placeholder' ? ipfsService.getGatewayUrl(coin.mediaURI) : null;
 
   const formatPrice = (price: string | null) => {
     if (!price || price === "0") return "0.0000";

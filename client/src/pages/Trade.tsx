@@ -35,7 +35,7 @@ export default function CoinDetails() {
 
   // Fetch coin data with error handling
   const { data: coinData, error: coinError } = useQuery<CreatorCoin>({
-    queryKey: [`/api/coins/${contractAddress}`],
+    queryKey: ["/api/coins", contractAddress],
     enabled: !!contractAddress,
     retry: 2,
     retryDelay: 1000,
